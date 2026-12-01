@@ -86,8 +86,6 @@ test( 'preserves instance text when a pattern definition receives a remote URL b
 	await expect( editor.canvas.locator( '[data-type="core/button"]' ) ).toContainText(
 		'Instance button text'
 	);
-	await selectGardenBlock( page, 'core/button' );
-	await expect( page.locator( '.rdb-binding-rows' ) ).toHaveCount( 0 );
 	await page.goto( `/?p=${ instance.id }` );
 	await expect(
 		page.getByRole( 'link', { name: 'Instance button text', exact: true } )

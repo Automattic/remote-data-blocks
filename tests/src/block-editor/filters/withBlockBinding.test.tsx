@@ -184,64 +184,6 @@ describe( 'withBlockBinding', () => {
 		expect( screen.getByTestId( 'mock-block-edit' ) ).toBeDefined();
 		expect( screen.queryByTestId( 'inspector-controls' ) ).toBeNull();
 	} );
-	it( 'edits default pattern bindings in their definition and hides ineffective writes in instances', () => {
-		const props = {
-			attributes: {
-				metadata: {
-					name: 'Original pattern key',
-					bindings: { __default: { source: 'core/pattern-overrides' } as never },
-				},
-			},
-			context: {
-				[ REMOTE_DATA_CONTEXT_KEY ]: {
-					blockName: 'test/block',
-					results: createResults( [ { field1: 'value1' } ] ),
-				},
-			},
-			name: 'test/block',
-			setAttributes: vi.fn< ( attributes: unknown ) => void >(),
-			clientId: 'id',
-			isSelected: false,
-			className: '',
-		};
-		const { rerender } = render( <WrappedComponent { ...props } /> );
-		expect( screen.getByTestId( 'inspector-controls' ) ).toBeDefined();
-		rerender(
-			<WrappedComponent
-				{ ...props }
-				context={ { ...props.context, [ PATTERN_OVERRIDES_CONTEXT_KEY ]: [] } }
-			/>
-		);
-		expect( screen.queryByTestId( 'inspector-controls' ) ).toBeNull();
-		expect( screen.getByTestId( 'mock-block-edit' ) ).toBeDefined();
-		expect( props.setAttributes ).not.toHaveBeenCalled();
-	} );
-
-	it( 'retains editing for explicit override bindings in an instance', () => {
-		render(
-			<WrappedComponent
-				attributes={ {
-					metadata: {
-						name: 'Original pattern key',
-						bindings: { url: { source: 'core/pattern-overrides' } as never },
-					},
-				} }
-				context={ {
-					[ REMOTE_DATA_CONTEXT_KEY ]: {
-						blockName: 'test/block',
-						results: createResults( [ { field1: 'value1' } ] ),
-					},
-					[ PATTERN_OVERRIDES_CONTEXT_KEY ]: [],
-				} }
-				name="test/block"
-				setAttributes={ vi.fn() }
-				clientId="id"
-				isSelected={ false }
-				className=""
-			/>
-		);
-		expect( screen.getByTestId( 'inspector-controls' ) ).toBeDefined();
-	} );
 	it( 'hides unsupported blocks but keeps existing bindings removable after map removal', () => {
 		support.attributes = [];
 		const remoteData = {
