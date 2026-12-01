@@ -124,7 +124,7 @@
     "eslint-plugin-react": {
       "eslint": "$eslint"
     },
-    "isomorphic-git": "1.38.6",
+    "isomorphic-git": "1.38.8",
     "markdownlint-cli": {
       "js-yaml": "5.4.1",
       "katex": "0.18.2",
