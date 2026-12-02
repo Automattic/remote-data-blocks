@@ -33,6 +33,8 @@ Accepted primitive types are:
 - `url`
 - `uuid`
 
+The value returned by a `generate` or `format` callback is used as it is and is not sanitized by the field `type`. If it can contain markup from an untrusted source, sanitize it in the callback, for example with `wp_kses_post()`. Inline bindings insert field values into the editor as markup, where a script in an unsanitized value can run in the editor session.
+
 ## Single entity example
 
 Using the [Zip Code block](https://github.com/Automattic/remote-data-blocks/blob/trunk/example/blocks/zip-code-block/zip-code-block.php), the JSON response returned by the API looks like this:

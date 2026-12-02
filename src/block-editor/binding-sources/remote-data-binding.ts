@@ -41,7 +41,10 @@ registerBlockBindingsSource( {
 		return Object.fromEntries(
 			Object.entries( bindings )
 				.filter( ( [ _targetAttribute, binding ] ): boolean => {
-					return binding.args.isPreview || Boolean( remoteData?.results?.length );
+					return (
+						typeof binding.args?.field === 'string' &&
+						( binding.args.isPreview || Boolean( remoteData?.results?.length ) )
+					);
 				} )
 				.map( ( [ targetAttribute, binding ] ): [ string, BindingValue ] => {
 					const index = binding.args.previewIndex ?? previewIndex ?? 0;
