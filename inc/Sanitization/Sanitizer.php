@@ -117,11 +117,24 @@ class Sanitizer implements SanitizerInterface {
 				return null;
 
 			case 'number':
-				return floatval( $value );
+				// Non-numeric text is kept as filtered text instead of becoming 0, so
+				// values like "12%" stay as they are. Numeric values, booleans and null
+				// are cast as before.
+				return is_string( $value ) && ! is_numeric( $value ) ? sanitize_text_field( $value ) : floatval( $value );
+
+			case 'id':
+				// This is core's text sanitizer minus the removal of percent-encoded
+				// octets and the collapsing of spaces, so IDs keep encoded characters.
+				$filtered = wp_check_invalid_utf8( strval( $value ) );
+				if ( str_contains( $filtered, '<' ) ) {
+					$filtered = wp_pre_kses_less_than( $filtered );
+					$filtered = wp_strip_all_tags( $filtered, false );
+					$filtered = str_replace( "<\n", "&lt;\n", $filtered );
+				}
+				return trim( preg_replace( '/[\r\n\t]+/', ' ', $filtered ) );
 
 			case 'button_text':
 			case 'currency_in_current_locale':
-			case 'id':
 			case 'image_alt':
 			case 'string':
 			case 'title':

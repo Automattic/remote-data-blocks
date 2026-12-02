@@ -6,7 +6,7 @@ Note that the output schema may require updates whenever the shape or schema of 
 
 ## Properties
 
-- `format` (optional): A callable function that formats the output variable value.
+- `format` (optional): A callable function that formats the output variable value. A `number` field returns a number when the value is numeric and text, filtered like a `string` field, when it is not, so a `format` callback must handle both.
 - `generate` (optional): A callable function that generates or extracts the output variable value from the response, as an alternative to `path`. It receives two parameters:
   - `array $data`: The data returned by the API, which is contains the data returned from the API at the current "level" (e.g., after the root `path` has been applied, if present).
   - `array $raw_response_data`: The "raw" response data returned by the API, which includes the input variables (`$raw_response_data['input_variables']`), response metadata (`$raw_response_data['metadata']`), and the entire API response before any preprocessing.

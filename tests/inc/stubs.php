@@ -78,8 +78,18 @@ function __( string $text ): string {
 	return $text;
 }
 
-function wp_strip_all_tags( string $string ): string {
-	return $string;
+// phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Matches core's signature.
+function wp_strip_all_tags( string $string, bool $_remove_breaks = false ): string {
+	// phpcs:ignore WordPressVIPMinimum.Functions.StripTags.StripTagsOneParameter
+	return trim( strip_tags( $string ) );
+}
+
+function wp_pre_kses_less_than( string $content ): string {
+	return $content;
+}
+
+function wp_check_invalid_utf8( string $text ): string {
+	return $text;
 }
 
 function is_wp_error( mixed $thing ): bool {

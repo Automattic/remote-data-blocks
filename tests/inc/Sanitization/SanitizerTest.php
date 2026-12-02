@@ -503,20 +503,24 @@ class SanitizerTest extends TestCase {
 			[ '-1.5', -1.5 ],
 			[ '1e3', 1000.0 ],
 			[ '0', 0.0 ],
+			[ ' 12 ', 12.0 ],
 			[ null, 0.0 ],
 			[ false, 0.0 ],
 			[ true, 1.0 ],
 			[ [], 0.0 ],
 			[ [ '2.5', '9' ], 2.5 ],
-			[ 'not a number', 0.0 ],
-			[ self::UNSAFE_MARKUP, 0.0 ],
+			[ 'N/A', 'N/A' ],
+			[ '12%', '12%' ],
+			[ '1,234', '1,234' ],
+			[ '', '' ],
+			[ '$1,234.00', '$1,234.00' ],
 		];
 	}
 
 	/**
 	 * @dataProvider provideSanitizableNumbers
 	 */
-	public function test_sanitize_number( mixed $value, float $expected ): void {
+	public function test_sanitize_number( mixed $value, float|string $expected ): void {
 		$schema = Types::object( [
 			'price' => Types::number(),
 		] );
