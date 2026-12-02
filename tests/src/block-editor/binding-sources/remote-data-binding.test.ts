@@ -77,12 +77,14 @@ describe( 'editor binding output and previews', () => {
 	} );
 	it( 'skips bindings without a string field instead of throwing', () => {
 		const withoutArgs = { source: BLOCK_BINDING_SOURCE } as unknown as RemoteDataBlockBinding;
-		const withNumericField = binding( 'count' );
-		( withNumericField.args as { field: unknown } ).field = 1;
+		const withNumericField = {
+			...binding( 'count' ),
+			args: { block: 'test/data', field: 1 },
+		} as unknown as RemoteDataBlockBinding;
 		expect(
 			getValues( {
 				clientId: 'id',
-				bindings: { content: withoutArgs, enabled: withNumericField, count: binding( 'count' ) },
+				bindings: { content: withoutArgs, invalid: withNumericField, count: binding( 'count' ) },
 				context,
 				select,
 			} )

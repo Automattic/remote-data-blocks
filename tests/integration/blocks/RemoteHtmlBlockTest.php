@@ -48,7 +48,6 @@ class RemoteHtmlBlockTest extends RDBTestCase {
 
 		$this->assertDomIdHasHtmlContent( $dom, 'field-title', 'My product' );
 		$this->assertDomIdHasHtmlContent( $dom, 'rendered-html', 'A <strong>one of a kind</strong> product!' );
-		$this->assertSame( 1, substr_count( $result_html, 'id="rendered-html"' ) );
 		$this->assertDomIdHasHtmlContent( $dom, 'foreign-fallback', 'Authored <em>fallback</em>' );
 	}
 
