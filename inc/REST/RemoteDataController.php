@@ -68,6 +68,8 @@ class RemoteDataController {
 			return new WP_Error( $error_code, $error_message, [ 'status' => 500 ] );
 		}
 
+		$query_response = self::filter_markup_values( $query_response );
+
 		return array_merge(
 			[
 				'block_name' => $block_name,
@@ -76,6 +78,34 @@ class RemoteDataController {
 			],
 			$query_response
 		);
+	}
+
+	/**
+	 * Remote values are untrusted and the editor inserts some of them as markup.
+	 * Pass any string value that contains markup through the same KSES policy
+	 * that is used for post content. Other values are left as they are.
+	 *
+	 * @param array<string, mixed> $query_response The query response.
+	 * @return array<string, mixed> The query response with filtered values.
+	 */
+	private static function filter_markup_values( array $query_response ): array {
+		$filter = static fn ( mixed $value ): mixed => is_string( $value ) && str_contains( $value, '<' ) ? wp_kses_post( $value ) : $value;
+
+		foreach ( $query_response['results'] ?? [] as $index => $item ) {
+			foreach ( $item['result'] ?? [] as $field => $field_data ) {
+				if ( isset( $field_data['value'] ) ) {
+					$query_response['results'][ $index ]['result'][ $field ]['value'] = $filter( $field_data['value'] );
+				}
+			}
+		}
+
+		foreach ( $query_response['metadata'] ?? [] as $key => $metadatum ) {
+			if ( isset( $metadatum['value'] ) ) {
+				$query_response['metadata'][ $key ]['value'] = $filter( $metadatum['value'] );
+			}
+		}
+
+		return $query_response;
 	}
 
 	/**

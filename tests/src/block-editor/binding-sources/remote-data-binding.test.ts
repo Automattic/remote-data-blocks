@@ -75,6 +75,19 @@ describe( 'editor binding output and previews', () => {
 			} )
 		).toEqual( { count: 9 } );
 	} );
+	it( 'skips bindings without a string field instead of throwing', () => {
+		const withoutArgs = { source: BLOCK_BINDING_SOURCE } as unknown as RemoteDataBlockBinding;
+		const withNumericField = binding( 'count' );
+		( withNumericField.args as { field: unknown } ).field = 1;
+		expect(
+			getValues( {
+				clientId: 'id',
+				bindings: { content: withoutArgs, enabled: withNumericField, count: binding( 'count' ) },
+				context,
+				select,
+			} )
+		).toEqual( { count: 0 } );
+	} );
 	it( 'uses saved typed fallbacks on invalid values, not truthiness', () => {
 		const invalid = {
 			[ REMOTE_DATA_CONTEXT_KEY ]: {

@@ -15,7 +15,6 @@ import {
 } from '@/block-editor/format-types/inline-binding/settings';
 import { sendTracksEvent } from '@/blocks/remote-data-container/utils/tracks';
 import { getBlockDataSourceType } from '@/utils/localized-block-data';
-import { EMPTY_INLINE_BINDING_PREVIEW, sanitizeBindingHTML } from '@/utils/sanitize-binding-value';
 import '@/block-editor/format-types/inline-binding/components/InlineBinding.scss';
 
 function parseDataQuery( dataQuery?: string ): FieldSelection | null {
@@ -54,7 +53,7 @@ export function InlineBindingButton( props: WPFormatEditProps ) {
 				...activeObjectAttributes,
 				'data-query': data ? JSON.stringify( serializedData ) : '',
 			},
-			innerHTML: sanitizeBindingHTML( fieldValue ) || EMPTY_INLINE_BINDING_PREVIEW,
+			innerHTML: fieldValue,
 			type: formatName,
 		};
 
@@ -64,9 +63,9 @@ export function InlineBindingButton( props: WPFormatEditProps ) {
 						...value,
 						replacements: value.replacements.map( ( replacement, index ) =>
 							index === value.start ? format : replacement
-						),
+						) as typeof value.replacements,
 				  }
-				: insertObject( value, format )
+				: insertObject( value, format as never )
 		);
 	};
 
