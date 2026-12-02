@@ -16,6 +16,8 @@ Note that the output schema may require updates whenever the shape or schema of 
 - `path` (optional): A [JSONPath](https://jsonpath.com/) expression to extract the variable value from the response. Note that path expressions are relative to the current item and its type; path expressions therefore "build" on each other when you nest types.
 - `type` (required): A primitive type (e.g., `string`, `boolean`) or a nested output schema.
 
+The value returned by a `generate` callback, and by a `format` callback, is used as it is and is not sanitized by the field `type`. If the value can contain markup from an untrusted source, sanitize it in the callback, for example with `wp_kses_post()`. This matters because inline bindings insert field values into the editor as markup.
+
 Accepted primitive types are:
 
 - `boolean`
