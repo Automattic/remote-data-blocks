@@ -217,8 +217,7 @@ export function BlockBindingControls( props: BlockBindingControlsProps ) {
 	function getBinding( target: string ) {
 		return (
 			bindings[ target ] ??
-			( supportedAttributes.includes( target ) &&
-			bindings.__default?.source === PATTERN_OVERRIDES_BINDING_SOURCE
+			( bindings.__default?.source === PATTERN_OVERRIDES_BINDING_SOURCE
 				? bindings.__default
 				: undefined )
 		);

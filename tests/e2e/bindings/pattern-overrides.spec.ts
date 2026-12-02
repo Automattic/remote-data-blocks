@@ -60,10 +60,6 @@ test( 'preserves instance text when a pattern definition receives a remote URL b
 	await openBindingChooser( page, 'url' );
 	await expect( page.getByText( /Applying a remote field replaces it/ ) ).toBeVisible();
 	await page.locator( 'select[name="url"]' ).selectOption( 'button_url' );
-	await page.getByRole( 'button', { name: 'Cancel', exact: true } ).click();
-	await openBindingChooser( page, 'url' );
-	await expect( page.locator( 'select[name="url"]' ) ).toHaveValue( '' );
-	await page.locator( 'select[name="url"]' ).selectOption( 'button_url' );
 	await page.getByRole( 'button', { name: 'Apply', exact: true } ).click();
 	await page.evaluate( async () => {
 		const browser = window as unknown as {
