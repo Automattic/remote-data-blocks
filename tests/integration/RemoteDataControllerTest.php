@@ -29,6 +29,7 @@ class RemoteDataControllerTest extends RDBTestCase {
 		$this->assertSame( 'abc-123', $result['record_id']['value'] );
 		$this->assertSame( 5.5, $result['amount']['value'] );
 		$this->assertSame( '<img src="x">', $result['image']['value'] );
+		$this->assertSame( [ '<em>one</em>alert(1)', 'plain' ], $result['tags']['value'] );
 	}
 
 	public function testMetadataAndResponseShapeAreKept(): void {
@@ -141,6 +142,11 @@ class RemoteDataControllerTest extends RDBTestCase {
 					'type' => 'id',
 				],
 				'amount' => $field( 'amount', 'number' ),
+				'tags' => [
+					'name' => 'Tags',
+					'type' => 'string',
+					'generate' => static fn (): array => [ '<em>one</em><script>alert(1)</script>', 'plain' ],
+				],
 				'image' => [
 					'name' => 'Image',
 					'path' => '$.img',

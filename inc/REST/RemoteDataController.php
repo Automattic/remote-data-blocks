@@ -83,13 +83,20 @@ class RemoteDataController {
 	/**
 	 * Remote values are untrusted and the editor inserts some of them as markup.
 	 * Pass any string value that contains markup through the same KSES policy
-	 * that is used for post content. Other values are left as they are.
+	 * that is used for post content, including strings inside list values. Other
+	 * values are left as they are.
 	 *
 	 * @param array<string, mixed> $query_response The query response.
 	 * @return array<string, mixed> The query response with filtered values.
 	 */
 	private static function filter_markup_values( array $query_response ): array {
-		$filter = static fn ( mixed $value ): mixed => is_string( $value ) && str_contains( $value, '<' ) ? wp_kses_post( $value ) : $value;
+		$filter = static function ( mixed $value ) use ( &$filter ): mixed {
+			if ( is_array( $value ) ) {
+				return array_map( $filter, $value );
+			}
+
+			return is_string( $value ) && str_contains( $value, '<' ) ? wp_kses_post( $value ) : $value;
+		};
 
 		foreach ( $query_response['results'] ?? [] as $index => $item ) {
 			foreach ( $item['result'] ?? [] as $field => $field_data ) {
