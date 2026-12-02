@@ -223,7 +223,9 @@ describe( 'withBlockBinding', () => {
 		const setAttributes = vi.fn();
 		const foreign = { source: 'other/source', args: { block: 'other', field: 'url' } };
 		const props = {
-			attributes: { metadata: { custom: 'retained', bindings: { url: foreign } } },
+			attributes: {
+				metadata: { custom: 'retained', name: 'Old name', bindings: { url: foreign } },
+			},
 			context: {
 				[ REMOTE_DATA_CONTEXT_KEY ]: {
 					blockName: 'test/block',
@@ -242,6 +244,7 @@ describe( 'withBlockBinding', () => {
 			expect.objectContaining( {
 				metadata: expect.objectContaining( {
 					custom: 'retained',
+					name: 'Field 1',
 					bindings: {
 						url: foreign,
 						content: {
@@ -255,6 +258,37 @@ describe( 'withBlockBinding', () => {
 		fireEvent.click( screen.getByText( 'Remove field' ) );
 		expect( setAttributes ).toHaveBeenLastCalledWith( {
 			metadata: { custom: 'retained', name: undefined, bindings: { url: foreign } },
+		} );
+	} );
+	it( 'keeps the pattern name when binding, changing and removing', () => {
+		const patternBinding = { source: 'core/pattern-overrides' } as never;
+		const attributes: RemoteDataInnerBlockAttributes = {
+			metadata: { name: 'Original pattern key', bindings: { __default: patternBinding } },
+		};
+		const setAttributes = vi.fn();
+		const props = {
+			attributes,
+			context: {
+				[ REMOTE_DATA_CONTEXT_KEY ]: {
+					blockName: 'test/block',
+					results: createResults( [ { field1: 'value1' } ] ),
+				},
+			},
+			name: 'test/block',
+			setAttributes,
+			clientId: 'id',
+			isSelected: false,
+			className: '',
+		};
+		const { rerender } = render( <WrappedComponent { ...props } /> );
+		fireEvent.click( screen.getByText( 'Bind field' ) );
+		const bound = setAttributes.mock.lastCall?.[ 0 ] as RemoteDataInnerBlockAttributes;
+		expect( bound.metadata?.name ).toBe( 'Original pattern key' );
+		expect( bound.metadata?.bindings?.__default ).toEqual( patternBinding );
+		rerender( <WrappedComponent { ...props } attributes={ bound } /> );
+		fireEvent.click( screen.getByText( 'Remove field' ) );
+		expect( setAttributes ).toHaveBeenLastCalledWith( {
+			metadata: { name: 'Original pattern key', bindings: { __default: patternBinding } },
 		} );
 	} );
 } );
