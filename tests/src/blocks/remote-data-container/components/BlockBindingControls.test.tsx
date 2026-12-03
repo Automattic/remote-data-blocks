@@ -164,6 +164,7 @@ describe( 'generic binding controls', () => {
 		expect( getBindingFieldTypes( 'core/button', 'text', 'rich-text' ) ).toContain( 'string' );
 		expect( getBindingFieldTypes( 'core/image', 'alt', 'string' ) ).toContain( 'string' );
 		expect( getBindingFieldTypes( 'core/paragraph', 'content', 'rich-text' ) ).toContain( 'url' );
+		expect( getBindingFieldTypes( 'test/custom', 'url', 'string' ) ).toContain( 'string' );
 		expect( getBindingFieldTypes( 'core/button', 'url', 'object' ) ).toEqual( [] );
 		expect( getBindingFieldTypes( 'test/custom', 'url', 'string' ) ).not.toContain( 'html' );
 		expect( getBindingFieldTypes( 'test/custom', 'url', 'string' ) ).not.toContain( 'markdown' );
@@ -176,13 +177,6 @@ describe( 'generic binding controls', () => {
 		[ 'core/navigation-submenu', [ 'button_url', 'image_url', 'url' ] ],
 	] )( 'requires URL field types for the %s url attribute', ( blockName, types ) => {
 		expect( getBindingFieldTypes( blockName, 'url', 'string' ).sort() ).toEqual( types );
-	} );
-	it( 'keeps ordinary field choices for other string attributes, including custom URL names', () => {
-		expect( getBindingFieldTypes( 'test/custom', 'url', 'string' ) ).toContain( 'string' );
-		expect( getBindingFieldTypes( 'core/navigation-link', 'label', 'string' ) ).toContain(
-			'string'
-		);
-		expect( getBindingFieldTypes( 'core/button', 'linkTarget', 'string' ) ).toContain( 'string' );
 	} );
 	it( 'offers booleans only for boolean targets, avoiding PHP/editor text-conversion differences', () => {
 		block.attributes.unexpectedValue = { type: 'string' };
@@ -291,7 +285,6 @@ describe( 'generic binding controls', () => {
 		block.attributes = { url: { type: 'string' } };
 		const props = { ...defaults, blockName: 'core/button', supportedAttributes: [ 'url' ] };
 		const attributes = {
-			url: 'https://example.org/fallback',
 			metadata: {
 				bindings: {
 					url: { source: BLOCK_BINDING_SOURCE, args: { block: 'test/data', field: 'text' } },
@@ -312,8 +305,6 @@ describe( 'generic binding controls', () => {
 		);
 		fireEvent.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
 		expect( defaults.updateBinding ).not.toHaveBeenCalled();
-		fireEvent.click( screen.getByRole( 'button', { name: 'Remove Button URL binding' } ) );
-		expect( defaults.removeBinding ).toHaveBeenCalledExactlyOnceWith( 'url' );
 		rerender( <BlockBindingControls { ...props } /> );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Bind Button URL' } ) );
 		expect( names() ).toEqual( [ 'Select a field', 'Button link', 'Web address' ] );

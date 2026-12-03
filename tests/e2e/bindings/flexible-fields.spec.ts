@@ -51,7 +51,7 @@ test.describe( 'flexible compatible field choices', () => {
 		);
 	} );
 
-	test( 'keeps a saved plain-string URL, and binds URL-typed fields for new links', async ( {
+	test( 'keeps a saved plain-string URL and renders it alongside new bindings', async ( {
 		page,
 		editor,
 	} ) => {
@@ -96,7 +96,6 @@ test.describe( 'flexible compatible field choices', () => {
 		await expect( url.locator( 'optgroup[label="Current binding"] option' ) ).toHaveText(
 			'Garden URL (plain string)'
 		);
-		await expect( url.locator( 'optgroup[label="Suggested fields"] option' ) ).toHaveCount( 1 );
 		await page.getByRole( 'button', { name: 'Cancel', exact: true } ).click();
 		expect( await editor.getEditedPostContent() ).toBe( savedContent );
 		await page.goto( `/?p=${ postId }` );

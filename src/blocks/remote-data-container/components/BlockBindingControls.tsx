@@ -32,7 +32,7 @@ function getUrlFieldTypes( blockName: string, target: string ): string[] | undef
 	}
 }
 
-/** Schema compatibility determines eligibility; semantic types are suggestions only. */
+/** Schema compatibility determines eligibility, except for core URL targets. */
 export function getBindingFieldTypes(
 	blockName: string,
 	target: string,
