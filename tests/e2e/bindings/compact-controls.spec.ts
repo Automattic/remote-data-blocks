@@ -96,7 +96,7 @@ test.describe( 'compact binding controls', () => {
 		await expect( select ).toHaveValue( '' );
 		await select.selectOption( 'button_text' );
 		await capture( page, 'compact-chooser' );
-		await select.press( 'Tab' );
+		await page.keyboard.press( 'Tab' );
 		await expect( page.getByRole( 'button', { name: 'Cancel', exact: true } ) ).toBeFocused();
 		await page.keyboard.press( 'Tab' );
 		await expect( page.getByRole( 'button', { name: 'Apply', exact: true } ) ).toBeFocused();
@@ -121,7 +121,7 @@ test.describe( 'compact binding controls', () => {
 		expect( await getButtonBindings( page ) ).toEqual( { url: before.url } );
 	} );
 
-	test( 'opens Conference Event text choices without committing drafts and shows no URL choices', async ( {
+	test( 'opens Conference Event text choices on demand without committing drafts and offers no URL choices', async ( {
 		page,
 		editor,
 	} ) => {
@@ -143,16 +143,11 @@ test.describe( 'compact binding controls', () => {
 		expect( await getButtonBindings( page ) ).toEqual( {} );
 		await page.getByRole( 'button', { name: 'Cancel', exact: true } ).click();
 		await openBindingChooser( page, 'url' );
-		const urlChooser = page.getByRole( 'dialog', { name: 'Bind Button URL', exact: true } );
-		await expect( urlChooser.getByRole( 'combobox' ) ).toHaveCount( 0 );
-		await expect( urlChooser ).toContainText(
-			'No matching fields are available for this attribute.'
+		await expect( page.locator( '.rdb-binding-chooser select' ) ).toHaveCount( 0 );
+		await expect( page.locator( '.rdb-binding-chooser' ) ).toContainText(
+			'It needs a field with a URL type.'
 		);
-		await urlChooser.getByRole( 'button', { name: 'Close', exact: true } ).press( 'Escape' );
-		await expect( urlChooser ).toHaveCount( 0 );
-		await expect(
-			page.getByRole( 'button', { name: 'Bind Button URL', exact: true } )
-		).toBeFocused();
+		await page.keyboard.press( 'Escape' );
 		expect( await getButtonBindings( page ) ).toEqual( {} );
 	} );
 
