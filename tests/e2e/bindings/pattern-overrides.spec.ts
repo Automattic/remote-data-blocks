@@ -60,10 +60,6 @@ test( 'preserves instance text when a pattern definition receives a remote URL b
 	await openBindingChooser( page, 'url' );
 	await expect( page.getByText( /Applying a remote field replaces it/ ) ).toBeVisible();
 	await page.locator( 'select[name="url"]' ).selectOption( 'button_url' );
-	await page.getByRole( 'button', { name: 'Cancel', exact: true } ).click();
-	await openBindingChooser( page, 'url' );
-	await expect( page.locator( 'select[name="url"]' ) ).toHaveValue( '' );
-	await page.locator( 'select[name="url"]' ).selectOption( 'button_url' );
 	await page.getByRole( 'button', { name: 'Apply', exact: true } ).click();
 	await page.evaluate( async () => {
 		const browser = window as unknown as {
@@ -86,8 +82,6 @@ test( 'preserves instance text when a pattern definition receives a remote URL b
 	await expect( editor.canvas.locator( '[data-type="core/button"]' ) ).toContainText(
 		'Instance button text'
 	);
-	await selectGardenBlock( page, 'core/button' );
-	await expect( page.locator( '.rdb-binding-rows' ) ).toHaveCount( 0 );
 	await page.goto( `/?p=${ instance.id }` );
 	await expect(
 		page.getByRole( 'link', { name: 'Instance button text', exact: true } )

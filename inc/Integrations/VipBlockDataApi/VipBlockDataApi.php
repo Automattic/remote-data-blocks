@@ -60,8 +60,8 @@ class VipBlockDataApi {
 					continue;
 				}
 
-				$source_args = $binding['args'] ?? [];
-				$block['attributes'][ $attr_name ] = BlockBindings::get_value( is_array( $source_args ) ? $source_args : [], $block, $attr_name );
+				$source_args = is_array( $binding['args'] ?? null ) ? $binding['args'] : [];
+				$block['attributes'][ $attr_name ] = BlockBindings::get_value( $source_args, $block, $attr_name );
 			}
 
 			unset( $block['context'] );

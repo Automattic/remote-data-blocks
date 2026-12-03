@@ -199,10 +199,18 @@ class VipBlockDataApiTest extends TestCase {
 						'source' => 'example/other-source',
 						'args' => [ 'field' => 'image' ],
 					],
+					'title' => [
+						'args' => [ 'field' => 'image' ],
+					],
+					'caption' => [
+						'source' => BlockBindings::$binding_source,
+						'args' => 'image',
+					],
 				],
 			],
 			'url' => 'https://example.com/saved.jpg',
 			'alt' => 'Saved alternate text',
+			'title' => 'Saved title',
 			'caption' => 'Saved pattern caption',
 		];
 		$paragraph_attributes = [
@@ -237,7 +245,11 @@ class VipBlockDataApiTest extends TestCase {
 		$this->assertSame( $image_attributes, $result['innerBlocks'][0]['innerBlocks'][0]['attributes'] );
 		$this->assertSame( $paragraph_attributes, $result['innerBlocks'][0]['innerBlocks'][1]['attributes'] );
 		$this->assertSame(
-			[ 'Successfully resolved block binding', 'Missing field mapping for block binding' ],
+			[
+				'Successfully resolved block binding',
+				'Missing field mapping for block binding',
+				'Missing field mapping for block binding',
+			],
 			array_column( $mock_logger->getLogs(), 'message' )
 		);
 	}
