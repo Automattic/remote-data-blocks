@@ -1,4 +1,3 @@
-import { SearchControl, SelectControl } from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
@@ -29,7 +28,6 @@ export interface ItemListProps {
 	setSelectionIds: ( ids: string[] ) => void;
 	supportsSearch: boolean;
 	supportsPagination: boolean;
-	supportsPerPage?: boolean;
 	totalItems?: number;
 	totalPages?: number;
 }
@@ -53,7 +51,6 @@ export function ItemList( props: ItemListProps ) {
 		setSelectionIds,
 		supportsSearch,
 		supportsPagination,
-		supportsPerPage = false,
 		totalItems,
 		totalPages,
 	} = props;
@@ -126,20 +123,14 @@ export function ItemList( props: ItemListProps ) {
 
 	function onChangeView( newView: View ) {
 		const newSearchInput = newView.search ?? '';
-		const newPerPage = newView.perPage ?? defaultPerPage;
-		// A new query or page size must discard the previous query's position.
-		const shouldResetPage =
-			newSearchInput !== searchInput || newPerPage !== ( view.perPage ?? defaultPerPage );
-		if ( loading && ! shouldResetPage && newView.page !== view.page ) {
-			return;
-		}
-		const nextView = shouldResetPage ? { ...newView, page: 1 } : newView;
-		if ( shouldResetPage ) {
+		// A new search must start at page one and discard any cursor from the previous query.
+		const nextView = newSearchInput !== searchInput ? { ...newView, page: 1 } : newView;
+		if ( newSearchInput !== searchInput ) {
 			resetPage();
 		} else {
 			setPage( nextView.page ?? 1 );
 		}
-		setPerPage( newPerPage );
+		setPerPage( newView.perPage ?? defaultPerPage );
 		setSearchInput( newSearchInput );
 		setView( nextView );
 	}
@@ -157,51 +148,26 @@ export function ItemList( props: ItemListProps ) {
 		fields
 	);
 
-	const actions: Action< RemoteDataApiResult >[] =
-		onSelect && results.length
-			? [
-					{
-						id: 'choose',
-						isPrimary: true,
-						label: __( 'Choose' ),
-						callback: items => onSelect( items ),
-						supportsBulk: true,
-					},
-			  ]
-			: [];
+	const chooseItemAction = {
+		id: 'choose',
+		isPrimary: true,
+		label: __( 'Choose' ),
+		callback: ( items: RemoteDataApiResult[] ) => {
+			onSelect?.( items );
+		},
+		supportsBulk: true,
+	};
+
+	// Only show the action if onSelect is defined and there are results.
+	let actions: Action< RemoteDataApiResult >[] = [];
+	if ( onSelect && results?.length ) {
+		actions = [ chooseItemAction ];
+	}
 
 	return (
 		<>
 			<DataViews< RemoteDataApiResult >
 				actions={ actions }
-				config={ supportsPagination ? { perPageSizes: [] } : undefined }
-				header={
-					<>
-						{ /* Use the remote search debounce so clearing can cancel an active request immediately. */ }
-						{ supportsSearch && (
-							<SearchControl
-								label={ __( 'Search' ) }
-								placeholder={ __( 'Search' ) }
-								value={ view.search ?? '' }
-								onChange={ search => onChangeView( { ...view, search, page: 1 } ) }
-								size="compact"
-							/>
-						) }
-						{ supportsPagination && supportsPerPage && (
-							<SelectControl
-								label={ __( 'Items per page' ) }
-								labelPosition="side"
-								size="compact"
-								value={ String( view.perPage ?? defaultPerPage ) }
-								options={ [ ...new Set( [ defaultPerPage, 10, 20, 50, 100 ] ) ]
-									.sort( ( left, right ) => left - right )
-									.map( size => ( { label: String( size ), value: String( size ) } ) ) }
-								onChange={ size => onChangeView( { ...view, perPage: Number( size ), page: 1 } ) }
-								__nextHasNoMarginBottom
-							/>
-						) }
-					</>
-				}
 				data={ sortedResults }
 				defaultLayouts={ defaultLayouts }
 				fields={ fields }
@@ -214,9 +180,9 @@ export function ItemList( props: ItemListProps ) {
 					totalItems: totalItems ?? results.length,
 					totalPages: totalPages ?? ( hasNextPage ? page + 1 : Math.max( 1, page ) ),
 				} }
-				search={ false }
+				search={ supportsSearch }
 				selection={ selectionIds }
-				view={ view }
+				view={ { ...view, page } }
 			/>
 		</>
 	);

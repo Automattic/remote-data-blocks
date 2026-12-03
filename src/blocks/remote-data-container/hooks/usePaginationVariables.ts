@@ -36,12 +36,7 @@ export function usePaginationVariables( {
 	const previousPageQueryInput = paginationData?.input_variables?.previous_page;
 	const offsetVariable = paginationData?.input_variable_targets?.offset;
 	const pageVariable = paginationData?.input_variable_targets?.page;
-	// A cleared search removes response metadata while retaining the user's page size.
-	const perPageVariable =
-		paginationData?.input_variable_targets?.per_page ??
-		( perPage === null
-			? undefined
-			: inputVariables.find( input => input.type === 'ui:pagination_per_page' )?.slug );
+	const perPageVariable = paginationData?.input_variable_targets?.per_page;
 
 	const calculatedPerPage = perPage ?? paginationData?.per_page ?? 10;
 	const hasNextPage = Boolean( nextPageQueryInput );
@@ -58,7 +53,6 @@ export function usePaginationVariables( {
 	}
 
 	function resetPage(): void {
-		cursorPages.current.clear();
 		setPage( 1 );
 		setPaginationQueryInput( {
 			...getClearedInputs( 'ui:pagination_' ),
@@ -87,11 +81,16 @@ export function usePaginationVariables( {
 			case 'CURSOR':
 			case 'CURSOR_SIMPLE': {
 				const cursorPage = page + ( wantsNextPage ? 1 : -1 );
-				// Forward-only sources can revisit pages using a previously seen cursor.
-				const cursorInput = wantsNextPage
-					? nextPageQueryInput
-					: previousPageQueryInput ??
-					  ( cursorPage === 1 ? {} : cursorPages.current.get( cursorPage ) );
+				// Forward-only sources can revisit pages using a previously seen cursor. A
+				// previous cursor is only trusted for the first page: some sources
+				// (Shopify) return one that their query never uses.
+				let cursorInput = nextPageQueryInput;
+				if ( ! wantsNextPage ) {
+					cursorInput =
+						cursorPage === 1
+							? previousPageQueryInput ?? {}
+							: cursorPages.current.get( cursorPage ) ?? previousPageQueryInput;
+				}
 				if ( ! cursorInput ) {
 					break;
 				}
@@ -107,18 +106,46 @@ export function usePaginationVariables( {
 			}
 
 			case 'OFFSET':
-			case 'PAGE': {
-				const offset = paginationData.type === 'OFFSET';
-				const target = offset ? offsetVariable : pageVariable;
-				if ( target ) {
-					setPage( newPage );
-					setPaginationQueryInput( {
-						...( wantsNextPage ? nextPageQueryInput : previousPageQueryInput ),
-						[ target ]: offset ? calculatedPerPage * ( newPage - 1 ) : newPage,
-					} );
+				if ( ! offsetVariable ) {
+					break;
 				}
+
+				setPage( newPage );
+
+				if ( wantsNextPage ) {
+					setPaginationQueryInput( {
+						...nextPageQueryInput,
+						[ offsetVariable ]: calculatedPerPage * ( newPage - 1 ),
+					} );
+					break;
+				}
+
+				setPaginationQueryInput( {
+					...previousPageQueryInput,
+					[ offsetVariable ]: calculatedPerPage * ( newPage - 1 ),
+				} );
 				break;
-			}
+
+			case 'PAGE':
+				if ( ! pageVariable ) {
+					break;
+				}
+
+				setPage( newPage );
+
+				if ( wantsNextPage ) {
+					setPaginationQueryInput( {
+						...nextPageQueryInput,
+						[ pageVariable ]: newPage,
+					} );
+					break;
+				}
+
+				setPaginationQueryInput( {
+					...previousPageQueryInput,
+					[ pageVariable ]: newPage,
+				} );
+				break;
 		}
 	}
 
@@ -128,10 +155,10 @@ export function usePaginationVariables( {
 		}
 
 		setPerPage( newPerPage );
-		setPaginationQueryInput( currentInput => ( {
-			...currentInput,
+		setPaginationQueryInput( {
+			...paginationQueryInput,
 			[ perPageVariable ]: newPerPage,
-		} ) );
+		} );
 	}
 
 	return {

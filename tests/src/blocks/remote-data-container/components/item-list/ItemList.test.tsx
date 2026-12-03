@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Button } from '@wordpress/components';
 import { useState } from '@wordpress/element';
@@ -121,6 +121,29 @@ describe( 'ItemList', () => {
 		expect( screen.queryByRole( 'menuitemradio', { name: 'Sort descending' } ) ).toBeNull();
 	} );
 
+	it( 'returns to page one when searching remotely paginated results', async () => {
+		const user = userEvent.setup();
+		const resetPage = vi.fn();
+		const setSearchInput = vi.fn();
+		render(
+			<ItemListComponent
+				{ ...defaultProps }
+				page={ 2 }
+				resetPage={ resetPage }
+				setSearchInput={ setSearchInput }
+				supportsPagination
+				supportsSearch
+				totalPages={ 4 }
+			/>
+		);
+
+		await user.type( screen.getByRole( 'searchbox', { name: 'Search' } ), 'Lunch' );
+		await waitFor( () => {
+			expect( setSearchInput ).toHaveBeenLastCalledWith( 'Lunch' );
+			expect( resetPage ).toHaveBeenCalled();
+		} );
+	} );
+
 	it( 'keeps the initial remote page size when results arrive after loading', async () => {
 		const user = userEvent.setup();
 		const resetPage = vi.fn();
@@ -132,21 +155,14 @@ describe( 'ItemList', () => {
 			setPage,
 			setPerPage,
 			supportsPagination: true,
-			supportsPerPage: true,
 			totalPages: 3,
 		};
 		const { rerender } = render( <ItemListComponent { ...props } results={ undefined } loading /> );
 		rerender( <ItemListComponent { ...props } perPage={ 30 } /> );
-		expect( screen.getByRole( 'combobox', { name: 'Items per page' } ) ).toHaveValue( '30' );
 		await user.click( screen.getByRole( 'button', { name: 'Next page' } ) );
 		expect( setPerPage ).toHaveBeenLastCalledWith( 30 );
 		expect( setPage ).toHaveBeenLastCalledWith( 2 );
 		expect( resetPage ).not.toHaveBeenCalled();
-	} );
-
-	it( 'does not offer remote page sizes for a source without a per-page variable', () => {
-		render( <ItemListComponent { ...defaultProps } supportsPagination /> );
-		expect( screen.queryByRole( 'combobox', { name: 'Items per page' } ) ).toBeNull();
 	} );
 
 	it( 'should allow selection of a specific item', async () => {
@@ -156,7 +172,9 @@ describe( 'ItemList', () => {
 		render( <ItemListComponent { ...defaultProps } onSelect={ onSelect } /> );
 
 		await user.click(
-			within( screen.getByRole( 'row', { name: /Poppy/i } ) ).getByRole( 'button' )
+			within( screen.getByRole( 'row', { name: /Poppy/i } ) ).getByRole( 'button', {
+				name: 'Choose',
+			} )
 		);
 
 		// Verify onSelect was called with the correct item
@@ -299,24 +317,28 @@ describe( 'ItemList', () => {
 
 		// Verify setPage was called with next page
 		expect( setPage ).toHaveBeenCalledWith( 2 );
-		expect( screen.getByRole( 'combobox', { name: 'Current page' } ) ).toHaveTextContent( '2' );
 
-		// Rerender the component with updated page
-		rerender(
-			<ItemListComponent
-				{ ...defaultProps }
-				onSelect={ onSelect }
-				page={ 2 } // Now render page 2
-				setPage={ setPage }
-				totalPages={ 3 }
-			/>
-		);
+		// The page is owned by the caller, so the view only changes when it does.
+		expect( screen.getByRole( 'combobox', { name: 'Current page' } ) ).toHaveTextContent( '1' );
+		const rerenderPage = ( page: number ) =>
+			rerender(
+				<ItemListComponent
+					{ ...defaultProps }
+					onSelect={ onSelect }
+					page={ page }
+					setPage={ setPage }
+					totalPages={ 3 }
+				/>
+			);
+		rerenderPage( 2 );
+		expect( screen.getByRole( 'combobox', { name: 'Current page' } ) ).toHaveTextContent( '2' );
 
 		// Simulate clicking the next page button
 		await user.click( nextButton );
 
 		// Verify setPage was called with next page
 		expect( setPage ).toHaveBeenCalledWith( 3 );
+		rerenderPage( 3 );
 		expect( screen.getByRole( 'combobox', { name: 'Current page' } ) ).toHaveTextContent( '3' );
 
 		// Next button should be disabled

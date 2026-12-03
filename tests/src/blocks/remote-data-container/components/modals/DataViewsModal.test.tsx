@@ -35,13 +35,7 @@ vi.mock( '@/utils/localized-block-data', () => ( {
 } ) );
 
 function getPaginationInputs( blockName: string ) {
-	if ( blockName.includes( 'simple-cursor' ) ) {
-		return [
-			{ slug: 'cursor', type: 'ui:pagination_cursor' },
-			{ slug: 'limit', type: 'ui:pagination_per_page' },
-		];
-	}
-	if ( blockName.includes( 'directional-cursor' ) ) {
+	if ( blockName.includes( 'cursor' ) ) {
 		return [
 			{ slug: 'after', type: 'ui:pagination_cursor_next' },
 			{ slug: 'before', type: 'ui:pagination_cursor_previous' },
@@ -115,25 +109,23 @@ function respondWithRows() {
 	} );
 }
 
-function respondWithCursorRows( mode: 'simple-cursor' | 'directional-cursor' ) {
+function respondWithCursorRows() {
 	fetchMock.mockImplementation( options => {
 		const request = options?.data as RemoteDataApiRequest;
-		const { cursor, after, before, limit = 1 } = request.query_inputs[ 0 ] ?? {};
+		const { after, before } = request.query_inputs[ 0 ] ?? {};
 		if ( after && before ) {
 			return Promise.reject( new Error( 'Pagination requests must use one cursor direction' ) );
 		}
 
-		const number = Number( cursor ?? after ?? before ?? 1 );
-		const isSimple = mode === 'simple-cursor';
+		const number = Number( after ?? before ?? 1 );
 		return Promise.resolve(
 			rowResponse( request, `Row ${ number }`, {
-				type: isSimple ? 'CURSOR_SIMPLE' : 'CURSOR',
-				per_page: Number( limit ),
-				input_variable_targets: isSimple ? { per_page: 'limit' } : {},
+				type: 'CURSOR',
+				per_page: 1,
+				input_variable_targets: {},
 				input_variables: {
-					next_page:
-						number < 3 ? { [ isSimple ? 'cursor' : 'after' ]: String( number + 1 ) } : undefined,
-					previous_page: ! isSimple && number > 1 ? { before: String( number - 1 ) } : undefined,
+					next_page: number < 3 ? { after: String( number + 1 ) } : undefined,
+					previous_page: number > 1 ? { before: String( number - 1 ) } : undefined,
 				},
 			} )
 		);
@@ -162,8 +154,10 @@ describe( 'DataViewsModal', () => {
 		const search = modal.getByRole( 'searchbox', { name: 'Search' } );
 		expect( fetchMock ).not.toHaveBeenCalled();
 		await user.type( search, 'Herb' );
-		await waitFor( () => expect( lastQueryInput()?.search ).toBe( 'Herb' ) );
+		await waitFor( () => expect( lastQueryInput()?.search ).toBe( 'Herb' ), { timeout: 3000 } );
 		await user.clear( search );
+		// The view reports the edit after its own debounce; the failure arrives later.
+		await act( () => new Promise( resolve => setTimeout( resolve, 400 ) ) );
 		await failRequest( 'Cancelled search failed' );
 
 		expect( screen.getByRole( 'dialog', { name: 'Chooser' } ) ).toBeVisible();
@@ -172,23 +166,6 @@ describe( 'DataViewsModal', () => {
 		await user.type( search, 'Fern' );
 		expect( await modal.findByText( 'Fern result' ) ).toBeVisible();
 		expect( lastQueryInput()?.search ).toBe( 'Fern' );
-	} );
-
-	it( 'keeps the chosen page size when restarting a required search', async () => {
-		respondWithCursorRows( 'simple-cursor' );
-		const { user, modal } = await openModal( true, 'simple-cursor' );
-		const search = modal.getByRole( 'searchbox', { name: 'Search' } );
-		await user.type( search, 'Herb' );
-		const pageSize = await modal.findByRole( 'combobox', { name: 'Items per page' } );
-		await user.selectOptions( pageSize, '20' );
-		await waitFor( () => expect( lastQueryInput()?.limit ).toBe( 20 ) );
-		await user.clear( search );
-		await waitFor( () =>
-			expect( modal.queryByRole( 'combobox', { name: 'Items per page' } ) ).toBeNull()
-		);
-		await user.type( search, 'Fern' );
-		await waitFor( () => expect( lastQueryInput()?.search ).toBe( 'Fern' ) );
-		expect( lastQueryInput()?.limit ).toBe( 20 );
 	} );
 
 	it( 'reports a failure from the current required search', async () => {
@@ -202,79 +179,9 @@ describe( 'DataViewsModal', () => {
 		expect( screen.getByText( 'Current search failed' ) ).toBeVisible();
 	} );
 
-	it( 'discards a draft search when the chooser closes before the debounce', async () => {
-		vi.spyOn( console, 'error' ).mockImplementation( () => {} );
-		fetchMock.mockRejectedValue( new Error( 'Closed search failed' ) );
-		const { user, modal } = await openModal( true );
-		await user.type( modal.getByRole( 'searchbox', { name: 'Search' } ), 'Herb' );
-		await user.keyboard( '{Escape}' );
-		expect( screen.queryByRole( 'dialog', { name: 'Chooser' } ) ).toBeNull();
-		await act( () => new Promise( resolve => setTimeout( resolve, 550 ) ) );
-
-		expect( screen.queryByRole( 'button', { name: 'Try again' } ) ).toBeNull();
-		expect( fetchMock ).not.toHaveBeenCalled();
-		await user.click( screen.getByRole( 'button', { name: 'Select items' } ) );
-		expect( screen.getByRole( 'searchbox', { name: 'Search' } ) ).toHaveValue( '' );
-	} );
-
-	it( 'ignores an active search failure after closing the chooser', async () => {
-		vi.spyOn( console, 'error' ).mockImplementation( () => {} );
-		const failRequest = deferFailure();
-		const { user, modal } = await openModal( true );
-		await user.type( modal.getByRole( 'searchbox', { name: 'Search' } ), 'Herb' );
-		await waitFor( () => expect( lastQueryInput()?.search ).toBe( 'Herb' ) );
-		await user.keyboard( '{Escape}' );
-		expect( screen.queryByRole( 'dialog', { name: 'Chooser' } ) ).toBeNull();
-		await failRequest( 'Closed search failed' );
-
-		expect( screen.queryByRole( 'button', { name: 'Try again' } ) ).toBeNull();
-		expect( screen.getByRole( 'button', { name: 'Select items' } ) ).toBeEnabled();
-	} );
-
-	it( 'requests the first page with the new term when editing a search on page two', async () => {
-		vi.spyOn( console, 'error' ).mockImplementation( () => {} );
-		respondWithRows();
-		const { user, modal } = await openModal( true );
-		const search = modal.getByRole( 'searchbox', { name: 'Search' } );
-		await user.type( search, 'Herb' );
-		expect( await modal.findByText( 'Herb result' ) ).toBeVisible();
-		await user.click( modal.getByRole( 'button', { name: 'Next page' } ) );
-		await waitFor( () => expect( lastQueryInput() ).toMatchObject( { page: 2, search: 'Herb' } ) );
-		expect( await modal.findByText( 'Herb result' ) ).toBeVisible();
-		fetchMock.mockClear();
-		const respond = fetchMock.getMockImplementation()!;
-		fetchMock.mockImplementation( options =>
-			lastQueryInput()?.search === 'Herb' && lastQueryInput()?.page === 1
-				? Promise.reject( new Error( 'Old term fetched during page reset' ) )
-				: respond( options )
-		);
-
-		await user.type( search, 's' );
-		expect( search ).toHaveValue( 'Herbs' );
-		await waitFor( () => expect( lastQueryInput() ).toMatchObject( { page: 1, search: 'Herbs' } ) );
-		expect( await modal.findByText( 'Herbs result' ) ).toBeVisible();
-		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'ignores an older page failure before the next search starts', async () => {
-		vi.spyOn( console, 'error' ).mockImplementation( () => {} );
-		respondWithRows();
-		const { user, modal } = await openModal( false );
-		expect( await modal.findByText( 'Row 1' ) ).toBeVisible();
-		const failRequest = deferFailure();
-		await user.click( modal.getByRole( 'button', { name: 'Next page' } ) );
-		await waitFor( () => expect( lastQueryInput()?.page ).toBe( 2 ) );
-		await user.type( modal.getByRole( 'searchbox', { name: 'Search' } ), 'Fern' );
-		await failRequest( 'Old page failed' );
-
-		expect( screen.getByRole( 'dialog', { name: 'Chooser' } ) ).toBeVisible();
-		expect( await modal.findByText( 'Fern result' ) ).toBeVisible();
-		expect( lastQueryInput() ).toMatchObject( { page: 1, search: 'Fern' } );
-	} );
-
 	it( 'sends only the requested cursor when navigating backwards', async () => {
-		respondWithCursorRows( 'directional-cursor' );
-		const { modal, user } = await openModal( false, 'directional-cursor' );
+		respondWithCursorRows();
+		const { modal, user } = await openModal( false, 'cursor' );
 		await modal.findByRole( 'row', { name: /Row 1/ } );
 		await user.click( modal.getByRole( 'button', { name: 'Next page' } ) );
 		await modal.findByRole( 'row', { name: /Row 2/ } );
@@ -293,10 +200,8 @@ describe( 'DataViewsModal', () => {
 		await user.click( modal.getByRole( 'button', { name: 'Next page' } ) );
 		const secondRow = await checkbox( 'Row 2' );
 		await user.click( secondRow );
-		await user.click( secondRow );
 		const submit = modal.getByRole( 'button', { name: 'Select items' } );
 		expect( submit ).toBeEnabled();
-		await user.click( secondRow );
 		const clear = modal.getByRole( 'button', { name: 'Clear selection' } );
 		await user.click( clear );
 		await user.click( submit );

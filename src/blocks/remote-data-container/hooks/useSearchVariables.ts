@@ -1,5 +1,3 @@
-import { useState } from '@wordpress/element';
-
 import { SEARCH_INPUT_VARIABLE_TYPE } from '@/blocks/remote-data-container/config/constants';
 import { useDebouncedState } from '@/hooks/useDebouncedState';
 
@@ -7,7 +5,6 @@ interface UseSearchVariables {
 	hasSearchInput: boolean;
 	searchInput: string;
 	searchQueryInput: RemoteDataQueryInput;
-	settledSearchInput: string;
 	setSearchInput: ( searchInput: string ) => void;
 	supportsSearch: boolean;
 }
@@ -23,8 +20,7 @@ export function useSearchVariables( {
 	inputVariables,
 	searchInputDelayInMs = 500,
 }: UseSearchVariablesInput ): UseSearchVariables {
-	const [ searchInput, setDraftSearchInput ] = useState( initialSearchInput );
-	const [ settledSearchInput, setSettledSearchInput ] = useDebouncedState< string >(
+	const [ searchInput, setDebouncedSearchInput ] = useDebouncedState< string >(
 		searchInputDelayInMs,
 		initialSearchInput
 	);
@@ -32,22 +28,20 @@ export function useSearchVariables( {
 	const inputVariable = inputVariables?.find( input => input.type === SEARCH_INPUT_VARIABLE_TYPE );
 	const supportsSearch = Boolean( inputVariable );
 	const searchAllowsEmptyInput = supportsSearch && ! inputVariable?.required;
-	const hasSearchInput = supportsSearch && Boolean( settledSearchInput || searchAllowsEmptyInput );
+	const hasSearchInput = supportsSearch && Boolean( searchInput || searchAllowsEmptyInput );
 
 	function setSearchInput( value: string ): void {
-		setDraftSearchInput( value );
 		// Clearing a required search cancels the request without waiting for the debounce.
-		setSettledSearchInput( value, ! value && ! searchAllowsEmptyInput );
+		setDebouncedSearchInput( value, ! value && ! searchAllowsEmptyInput );
 	}
 
 	return {
 		hasSearchInput,
 		searchInput,
 		searchQueryInput: supportsSearch
-			? { [ inputVariable?.slug ?? '' ]: hasSearchInput ? settledSearchInput : null }
+			? { [ inputVariable?.slug ?? '' ]: hasSearchInput ? searchInput : null }
 			: {},
-		settledSearchInput,
-		setSearchInput,
+		setSearchInput: supportsSearch ? setSearchInput : () => {},
 		supportsSearch,
 	};
 }

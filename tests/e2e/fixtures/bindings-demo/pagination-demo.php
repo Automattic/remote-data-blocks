@@ -26,7 +26,7 @@ final class PaginationFixtureQueryRunner extends QueryRunner {
 			( ! isset( $input_variables['id'] ) || $row['id'] === $input_variables['id'] ) &&
 			( '' === $search || false !== stripos( $row['title'], $search ) )
 		) );
-		$per_page = $input_variables['per_page'] ?? 10;
+		$per_page = 10;
 		$position = intval( $input_variables[ $this->mode ] ?? ( 'page' === $this->mode ? 1 : 0 ) );
 		$offset = 'page' === $this->mode ? ( $position - 1 ) * $per_page : $position;
 		$total = count( $rows );
@@ -88,11 +88,6 @@ add_action( 'init', static function (): void {
 					'name' => 'Search',
 					'type' => 'ui:search_input',
 					'default_value' => '',
-				],
-				'per_page' => [
-					'name' => 'Page size',
-					'type' => 'ui:pagination_per_page',
-					'default_value' => 10,
 				],
 				$mode => [
 					'name' => 'Position',

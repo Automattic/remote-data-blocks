@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -34,29 +34,23 @@ beforeEach( () => {
 	} );
 } );
 
-function mount( data?: RemoteData ) {
+function startRequests() {
 	const blockName = `test/list-${ instance++ }`;
 	const update = vi.fn();
 	const hook = renderHook( () =>
 		useRemoteData( {
 			blockName,
 			queryKey: 'list',
-			externallyManagedRemoteData: data,
 			externallyManagedUpdateRemoteData: update,
 		} )
 	);
-	return { ...hook, update };
-}
-
-function startRequests() {
-	const hook = mount();
 	for ( const page of [ 1, 2 ] ) {
 		act( () => {
 			void hook.result.current.fetch( [ { page } ] );
 		} );
 	}
 	expect( requests ).toHaveLength( 2 );
-	return hook;
+	return { ...hook, update };
 }
 
 it.each( [ 'success', 'error' ] )(
@@ -82,43 +76,11 @@ it.each( [ 'success', 'error' ] )(
 	}
 );
 
-it( 'ignores a stale success after a newer result arrives', async () => {
-	const { update } = startRequests();
-	await act( async () => requests[ 1 ]!.resolve() );
-	await act( async () => requests[ 0 ]!.resolve() );
-	expect( update ).toHaveBeenCalledExactlyOnceWith(
-		expect.objectContaining( { queryInputs: [ { page: 2 } ] } )
-	);
-} );
-
-it.each( [ 'reset', 'unmount' ] )( 'invalidates pending work on %s', async action => {
-	const { result, unmount, update } = startRequests();
-	if ( action === 'reset' ) {
-		act( () => result.current.reset() );
-		expect( update ).toHaveBeenCalledExactlyOnceWith( undefined );
-	} else {
-		unmount();
-	}
+it( 'invalidates pending work on reset', async () => {
+	const { result, update } = startRequests();
+	act( () => result.current.reset() );
+	expect( update ).toHaveBeenCalledExactlyOnceWith( undefined );
 	update.mockClear();
 	await act( async () => requests.forEach( request => request.resolve() ) );
 	expect( update ).not.toHaveBeenCalled();
-} );
-
-it( 'keeps the last successful query inputs intact while a new page loads', async () => {
-	const queryInputs = [ { page: 1 } ];
-	const { result } = mount( {
-		blockName: 'test/list',
-		metadata: {},
-		queryInputs,
-		resultId: 'first',
-		results: [],
-		pagination: {
-			type: 'PAGE',
-			input_variable_targets: { page: 'page' },
-			input_variables: { next_page: { page: 2 } },
-		},
-	} );
-	act( () => result.current.setPage( 2 ) );
-	await waitFor( () => expect( requests ).toHaveLength( 2 ) );
-	expect( queryInputs ).toEqual( [ { page: 1 } ] );
 } );

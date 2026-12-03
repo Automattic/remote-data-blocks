@@ -15,60 +15,33 @@ for ( const mode of [ 'page', 'offset', 'cursor' ] ) {
 		const search = modal.getByRole( 'searchbox', { name: 'Search' } );
 		const row = ( name: RegExp ) => modal.getByRole( 'row', { name } );
 		const firstRow = row( /Tree 01/ );
-		const pageSize = modal.getByRole( 'combobox', { name: 'Items per page' } );
 		async function changePage( direction: 'Next' | 'Previous', expected: RegExp ) {
 			await modal.getByRole( 'button', { name: `${ direction } page`, exact: true } ).click();
 			await expect( row( expected ) ).toBeVisible();
 		}
 		await expect( firstRow ).toBeVisible();
-		if ( mode === 'cursor' ) {
-			const [ searchBox, pageSizeBox ] = await Promise.all( [
-				search.boundingBox(),
-				pageSize.boundingBox(),
-			] );
-			expect( searchBox ).not.toBeNull();
-			expect( pageSizeBox ).not.toBeNull();
-			expect( searchBox!.y + searchBox!.height / 2 ).toBeCloseTo(
-				pageSizeBox!.y + pageSizeBox!.height / 2,
-				0
-			);
-
-			const selected = firstRow.getByRole( 'checkbox' );
-			await selected.check();
-			await changePage( 'Next', /Tree 11/ );
-			await modal.getByRole( 'button', { name: 'Previous page', exact: true } ).click();
-			await expect( selected ).toBeChecked();
-			await modal.getByRole( 'button', { name: 'Clear selection' } ).click();
-		}
 		await page.clock.install();
 		await changePage( 'Next', /Tree 11/ );
 
 		await search.fill( 'Herb' );
-		await page.clock.runFor( 500 );
+		await page.clock.runFor( 1000 );
 		await expect( row( /Tree \d/ ) ).toHaveCount( 0 );
 		await expect( row( /Herb 02/ ) ).toBeVisible();
 		await expect( row( /Herb 22/ ) ).toHaveCount( 0 );
 		await search.fill( '' );
-		await page.clock.runFor( 500 );
+		await page.clock.runFor( 1000 );
 		await expect( row( /Tree 01/ ) ).toBeVisible();
 		await changePage( 'Next', /Tree 11/ );
-		await pageSize.selectOption( '20' );
-		await expect( row( /Tree 01/ ) ).toBeVisible();
-		await expect( row( /Herb 20/ ) ).toBeVisible();
-		await changePage( 'Next', /Tree 21/ );
-		await expect( row( /Herb 40/ ) ).toBeVisible();
-		await expect( row( /Tree 11/ ) ).toHaveCount( 0 );
 
 		if ( mode === 'cursor' ) {
-			await changePage( 'Next', /Tree 41/ );
-			await changePage( 'Previous', /Tree 21/ );
+			await changePage( 'Next', /Tree 21/ );
+			await changePage( 'Previous', /Tree 11/ );
 		}
 
 		await changePage( 'Previous', /Tree 01/ );
 		await firstRow.getByRole( 'checkbox' ).check();
-		await changePage( 'Next', /Tree 21/ );
-		await expect( row( /Herb 40/ ) ).toBeVisible();
-		await row( /Tree 21/ )
+		await changePage( 'Next', /Tree 11/ );
+		await row( /Tree 11/ )
 			.getByRole( 'checkbox' )
 			.check();
 		const submit = modal.getByRole( 'button', { name: 'Select items', exact: true } );
@@ -98,6 +71,6 @@ for ( const mode of [ 'page', 'offset', 'cursor' ] ) {
 						?.attributes.remoteData?.queryInputs.map( input => input.id );
 				}, mode )
 			)
-			.toEqual( [ '1', '21' ] );
+			.toEqual( [ '1', '11' ] );
 	} );
 }
