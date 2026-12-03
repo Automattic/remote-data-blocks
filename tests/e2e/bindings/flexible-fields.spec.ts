@@ -3,6 +3,7 @@ import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import {
 	bindField,
 	expectBoundField,
+	GARDEN_BLOCK,
 	insertBindingsGarden,
 	insertRemoteDataBlock,
 	openBindingChooser,
@@ -39,9 +40,6 @@ test.describe( 'flexible compatible field choices', () => {
 		await expect( text.locator( 'optgroup[label="Suggested fields"]' ) ).toHaveCount( 0 );
 		await text.selectOption( 'title' );
 		await page.getByRole( 'button', { name: 'Apply', exact: true } ).click();
-		await openBindingChooser( page, 'url' );
-		await expect( page.locator( 'select[name="url"] option[value="title"]' ) ).toHaveCount( 1 );
-		await page.getByRole( 'button', { name: 'Cancel', exact: true } ).click();
 		await expect( editor.canvas.locator( '.wp-block-button__link' ) ).toBeVisible();
 		const postId = await editor.publishPost();
 		await page.reload();
@@ -53,7 +51,7 @@ test.describe( 'flexible compatible field choices', () => {
 		);
 	} );
 
-	test( 'chooses ordinary strings while semantic suggestions remain available, then saves and renders', async ( {
+	test( 'keeps a saved plain-string URL and renders it alongside new bindings', async ( {
 		page,
 		editor,
 	} ) => {
@@ -63,7 +61,18 @@ test.describe( 'flexible compatible field choices', () => {
 				innerBlocks: [
 					{
 						name: 'core/button',
-						attributes: { text: 'Before binding', url: 'https://example.org/before' },
+						attributes: {
+							text: 'Before binding',
+							url: 'https://example.org/before',
+							metadata: {
+								bindings: {
+									url: {
+										source: 'remote-data/binding',
+										args: { block: GARDEN_BLOCK, field: 'plain_url' },
+									},
+								},
+							},
+						},
 					},
 				],
 			},
@@ -73,16 +82,6 @@ test.describe( 'flexible compatible field choices', () => {
 			},
 		] );
 		await selectGardenBlock( page, 'core/button' );
-		await openBindingChooser( page, 'url' );
-		const url = page.locator( 'select[name="url"]' );
-		await expect(
-			url.locator( 'optgroup[label="Suggested fields"] option[value="button_url"]' )
-		).toHaveCount( 1 );
-		await expect(
-			url.locator( 'optgroup[label="Other compatible fields"] option[value="plain_url"]' )
-		).toHaveCount( 1 );
-		await url.selectOption( 'plain_url' );
-		await page.getByRole( 'button', { name: 'Apply', exact: true } ).click();
 		await bindField( page, 'text', 'caption' );
 		await selectGardenBlock( page, 'core/image' );
 		await bindField( page, 'url', 'image_url' );
@@ -90,8 +89,15 @@ test.describe( 'flexible compatible field choices', () => {
 		const postId = await editor.publishPost();
 		await page.reload();
 		await selectGardenBlock( page, 'core/button' );
-		await expectBoundField( page, 'url', 'plain_url' );
-		await expectBoundField( page, 'text', 'caption' );
+		const savedContent = await editor.getEditedPostContent();
+		await openBindingChooser( page, 'url' );
+		const url = page.locator( 'select[name="url"]' );
+		await expect( url ).toHaveValue( 'plain_url' );
+		await expect( url.locator( 'optgroup[label="Current binding"] option' ) ).toHaveText(
+			'Garden URL (plain string)'
+		);
+		await page.getByRole( 'button', { name: 'Cancel', exact: true } ).click();
+		expect( await editor.getEditedPostContent() ).toBe( savedContent );
 		await page.goto( `/?p=${ postId }` );
 		await expect(
 			page.getByRole( 'link', { name: 'Fresh data, familiar blocks.' } )

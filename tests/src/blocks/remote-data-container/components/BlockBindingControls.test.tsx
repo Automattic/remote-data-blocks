@@ -35,14 +35,17 @@ vi.mock( '@wordpress/components', () => ( {
 		children,
 		onClose,
 		'aria-labelledby': labelledBy,
+		'aria-describedby': describedBy,
 	}: {
 		children: ReactNode;
 		onClose: () => void;
 		'aria-labelledby': string;
+		'aria-describedby'?: string;
 	} ) => (
 		<div
 			role="dialog"
 			aria-labelledby={ labelledBy }
+			aria-describedby={ describedBy }
 			onKeyDownCapture={ event => {
 				if ( event.key === 'Escape' ) {
 					onClose();
@@ -114,6 +117,8 @@ const availableBindings: AvailableBindings = {
 	markdown: { name: 'Markdown field', type: 'markdown' },
 	button: { name: 'Button link', type: 'button_url' },
 	image: { name: 'Image link', type: 'image_url' },
+	url: { name: 'Web address', type: 'url' },
+	buttonText: { name: 'Button label', type: 'button_text' },
 };
 const defaults = {
 	attributes: {},
@@ -156,13 +161,22 @@ describe( 'generic binding controls', () => {
 	it( 'treats semantic button/image types as suggestions, retaining scalar and markup boundaries', () => {
 		expect( getSuggestedBindingFieldTypes( 'core/button', 'url' ) ).toEqual( [ 'button_url' ] );
 		expect( getSuggestedBindingFieldTypes( 'core/image', 'url' ) ).toEqual( [ 'image_url' ] );
-		expect( getBindingFieldTypes( 'core/button', 'url', 'string' ) ).toContain( 'string' );
+		expect( getBindingFieldTypes( 'core/button', 'text', 'rich-text' ) ).toContain( 'string' );
 		expect( getBindingFieldTypes( 'core/image', 'alt', 'string' ) ).toContain( 'string' );
 		expect( getBindingFieldTypes( 'core/paragraph', 'content', 'rich-text' ) ).toContain( 'url' );
+		expect( getBindingFieldTypes( 'test/custom', 'url', 'string' ) ).toContain( 'string' );
 		expect( getBindingFieldTypes( 'core/button', 'url', 'object' ) ).toEqual( [] );
 		expect( getBindingFieldTypes( 'test/custom', 'url', 'string' ) ).not.toContain( 'html' );
 		expect( getBindingFieldTypes( 'test/custom', 'url', 'string' ) ).not.toContain( 'markdown' );
 		expect( getBindingFieldTypes( 'test/custom', 'enabled', 'boolean' ) ).toEqual( [ 'boolean' ] );
+	} );
+	it.each( [
+		[ 'core/button', [ 'button_url', 'url' ] ],
+		[ 'core/image', [ 'image_url', 'url' ] ],
+		[ 'core/navigation-link', [ 'button_url', 'image_url', 'url' ] ],
+		[ 'core/navigation-submenu', [ 'button_url', 'image_url', 'url' ] ],
+	] )( 'requires URL field types for the %s url attribute', ( blockName, types ) => {
+		expect( getBindingFieldTypes( blockName, 'url', 'string' ).sort() ).toEqual( types );
 	} );
 	it( 'offers booleans only for boolean targets, avoiding PHP/editor text-conversion differences', () => {
 		block.attributes.unexpectedValue = { type: 'string' };
@@ -216,10 +230,10 @@ describe( 'generic binding controls', () => {
 		render(
 			<BlockBindingFieldControl
 				availableBindings={ availableBindings }
-				fieldTypes={ getBindingFieldTypes( 'core/button', 'url', 'string' ) }
-				suggestedFieldTypes={ getSuggestedBindingFieldTypes( 'core/button', 'url' ) }
-				label="Button URL"
-				target="url"
+				fieldTypes={ getBindingFieldTypes( 'core/button', 'text', 'rich-text' ) }
+				suggestedFieldTypes={ getSuggestedBindingFieldTypes( 'core/button', 'text' ) }
+				label="Button Text"
+				target="text"
 				updateFieldBinding={ defaults.updateBinding }
 				value="text"
 			/>
@@ -229,11 +243,11 @@ describe( 'generic binding controls', () => {
 			'Suggested fields',
 			'Other compatible fields',
 		] );
-		expect( groups[ 0 ] ).toHaveTextContent( 'Button link' );
+		expect( groups[ 0 ] ).toHaveTextContent( 'Button label' );
 		expect( groups[ 0 ] ).not.toHaveTextContent( 'Text field' );
 		expect( groups[ 1 ] ).toHaveTextContent( 'Text field' );
 		expect( screen.getByRole( 'combobox' ) ).toHaveValue( 'text' );
-		expect( screen.getAllByRole( 'option', { name: 'Button link' } ) ).toHaveLength( 1 );
+		expect( screen.getAllByRole( 'option', { name: 'Button label' } ) ).toHaveLength( 1 );
 		expect( screen.queryByRole( 'option', { name: 'HTML field' } ) ).toBeNull();
 		expect( defaults.updateBinding ).not.toHaveBeenCalled();
 	} );
@@ -261,12 +275,39 @@ describe( 'generic binding controls', () => {
 		fireEvent.click( screen.getByRole( 'button', { name: 'Apply' } ) );
 		expect( defaults.updateBinding ).toHaveBeenCalledExactlyOnceWith( 'text', { field: 'title' } );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Bind Button URL' } ) );
-		expect( screen.getByRole( 'combobox', { name: 'Remote field' } ) ).toHaveTextContent(
-			'Location'
-		);
-		expect( screen.getAllByRole( 'combobox' ) ).toHaveLength( 1 );
-		fireEvent.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
+		expect( screen.queryByRole( 'combobox' ) ).toBeNull();
+		expect( screen.getByText( /It needs a field with a URL type\./ ) ).toBeVisible();
+		expect( screen.getByRole( 'dialog' ) ).toHaveAccessibleDescription( /URL type/ );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
 		expect( defaults.updateBinding ).toHaveBeenCalledTimes( 1 );
+	} );
+	it( 'limits the Button URL chooser to URL fields and keeps a saved plain-string binding listed', () => {
+		block.attributes = { url: { type: 'string' } };
+		const props = { ...defaults, blockName: 'core/button', supportedAttributes: [ 'url' ] };
+		const attributes = {
+			metadata: {
+				bindings: {
+					url: { source: BLOCK_BINDING_SOURCE, args: { block: 'test/data', field: 'text' } },
+				},
+			},
+		};
+		const { rerender } = render( <BlockBindingControls { ...props } attributes={ attributes } /> );
+		expect( defaults.updateBinding ).not.toHaveBeenCalled();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Change Button URL binding' } ) );
+		const control = screen.getByRole( 'combobox' );
+		expect( control ).toHaveValue( 'text' );
+		const names = () => screen.getAllByRole( 'option' ).map( option => option.textContent );
+		expect( names() ).toEqual( [ 'Select a field', 'Button link', 'Web address', 'Text field' ] );
+		expect( screen.getByRole( 'button', { name: 'Apply' } ) ).toBeDisabled();
+		fireEvent.change( control, { target: { value: 'button' } } );
+		expect( screen.getByRole( 'group', { name: 'Current binding' } ) ).toHaveTextContent(
+			'Text field'
+		);
+		fireEvent.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
+		expect( defaults.updateBinding ).not.toHaveBeenCalled();
+		rerender( <BlockBindingControls { ...props } /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Bind Button URL' } ) );
+		expect( names() ).toEqual( [ 'Select a field', 'Button link', 'Web address' ] );
 	} );
 	it( 'keeps unavailable or schema-changed selections in a separate current group', () => {
 		render(

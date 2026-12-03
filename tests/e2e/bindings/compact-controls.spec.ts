@@ -121,7 +121,7 @@ test.describe( 'compact binding controls', () => {
 		expect( await getButtonBindings( page ) ).toEqual( { url: before.url } );
 	} );
 
-	test( 'opens compatible Conference Event fields on demand without committing drafts', async ( {
+	test( 'opens Conference Event text choices on demand without committing drafts and offers no URL choices', async ( {
 		page,
 		editor,
 	} ) => {
@@ -143,8 +143,10 @@ test.describe( 'compact binding controls', () => {
 		expect( await getButtonBindings( page ) ).toEqual( {} );
 		await page.getByRole( 'button', { name: 'Cancel', exact: true } ).click();
 		await openBindingChooser( page, 'url' );
-		await expect( page.locator( 'select[name="url"] option[value="title"]' ) ).toHaveCount( 1 );
-		await expect( page.locator( '.rdb-binding-chooser select' ) ).toHaveCount( 1 );
+		await expect( page.locator( '.rdb-binding-chooser select' ) ).toHaveCount( 0 );
+		await expect( page.locator( '.rdb-binding-chooser' ) ).toContainText(
+			'It needs a field with a URL type.'
+		);
 		await page.keyboard.press( 'Escape' );
 		expect( await getButtonBindings( page ) ).toEqual( {} );
 	} );
