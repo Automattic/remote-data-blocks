@@ -144,6 +144,27 @@ describe( 'ItemList', () => {
 		} );
 	} );
 
+	it( 'keeps the initial remote page size when results arrive after loading', async () => {
+		const user = userEvent.setup();
+		const resetPage = vi.fn();
+		const setPage = vi.fn();
+		const setPerPage = vi.fn();
+		const props = {
+			...defaultProps,
+			resetPage,
+			setPage,
+			setPerPage,
+			supportsPagination: true,
+			totalPages: 3,
+		};
+		const { rerender } = render( <ItemListComponent { ...props } results={ undefined } loading /> );
+		rerender( <ItemListComponent { ...props } perPage={ 30 } /> );
+		await user.click( screen.getByRole( 'button', { name: 'Next page' } ) );
+		expect( setPerPage ).toHaveBeenLastCalledWith( 30 );
+		expect( setPage ).toHaveBeenLastCalledWith( 2 );
+		expect( resetPage ).not.toHaveBeenCalled();
+	} );
+
 	it( 'should allow selection of a specific item', async () => {
 		const onSelect = vi.fn();
 		const user = userEvent.setup();
@@ -151,7 +172,9 @@ describe( 'ItemList', () => {
 		render( <ItemListComponent { ...defaultProps } onSelect={ onSelect } /> );
 
 		await user.click(
-			within( screen.getByRole( 'row', { name: /Poppy/i } ) ).getByRole( 'button' )
+			within( screen.getByRole( 'row', { name: /Poppy/i } ) ).getByRole( 'button', {
+				name: 'Choose',
+			} )
 		);
 
 		// Verify onSelect was called with the correct item
@@ -294,24 +317,28 @@ describe( 'ItemList', () => {
 
 		// Verify setPage was called with next page
 		expect( setPage ).toHaveBeenCalledWith( 2 );
-		expect( screen.getByRole( 'combobox', { name: 'Current page' } ) ).toHaveTextContent( '2' );
 
-		// Rerender the component with updated page
-		rerender(
-			<ItemListComponent
-				{ ...defaultProps }
-				onSelect={ onSelect }
-				page={ 2 } // Now render page 2
-				setPage={ setPage }
-				totalPages={ 3 }
-			/>
-		);
+		// The page is owned by the caller, so the view only changes when it does.
+		expect( screen.getByRole( 'combobox', { name: 'Current page' } ) ).toHaveTextContent( '1' );
+		const rerenderPage = ( page: number ) =>
+			rerender(
+				<ItemListComponent
+					{ ...defaultProps }
+					onSelect={ onSelect }
+					page={ page }
+					setPage={ setPage }
+					totalPages={ 3 }
+				/>
+			);
+		rerenderPage( 2 );
+		expect( screen.getByRole( 'combobox', { name: 'Current page' } ) ).toHaveTextContent( '2' );
 
 		// Simulate clicking the next page button
 		await user.click( nextButton );
 
 		// Verify setPage was called with next page
 		expect( setPage ).toHaveBeenCalledWith( 3 );
+		rerenderPage( 3 );
 		expect( screen.getByRole( 'combobox', { name: 'Current page' } ) ).toHaveTextContent( '3' );
 
 		// Next button should be disabled

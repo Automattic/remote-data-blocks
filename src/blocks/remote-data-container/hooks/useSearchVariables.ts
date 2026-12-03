@@ -20,7 +20,7 @@ export function useSearchVariables( {
 	inputVariables,
 	searchInputDelayInMs = 500,
 }: UseSearchVariablesInput ): UseSearchVariables {
-	const [ searchInput, setSearchInput ] = useDebouncedState< string >(
+	const [ searchInput, setDebouncedSearchInput ] = useDebouncedState< string >(
 		searchInputDelayInMs,
 		initialSearchInput
 	);
@@ -29,6 +29,11 @@ export function useSearchVariables( {
 	const supportsSearch = Boolean( inputVariable );
 	const searchAllowsEmptyInput = supportsSearch && ! inputVariable?.required;
 	const hasSearchInput = supportsSearch && Boolean( searchInput || searchAllowsEmptyInput );
+
+	function setSearchInput( value: string ): void {
+		// Clearing a required search cancels the request without waiting for the debounce.
+		setDebouncedSearchInput( value, ! value && ! searchAllowsEmptyInput );
+	}
 
 	return {
 		hasSearchInput,

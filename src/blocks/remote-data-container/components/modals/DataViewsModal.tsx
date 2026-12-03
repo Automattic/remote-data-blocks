@@ -144,7 +144,7 @@ export const DataViewsModal: React.FC< DataViewsModalProps > = props => {
 						>
 							<Button
 								disabled={ selection.length === 0 }
-								onClick={ () => setSelectionIds( [] ) }
+								onClick={ () => setSelection( [] ) }
 								variant="tertiary"
 								isDestructive
 								__next40pxDefaultSize

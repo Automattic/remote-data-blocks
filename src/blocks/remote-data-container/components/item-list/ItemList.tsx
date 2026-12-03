@@ -114,11 +114,12 @@ export function ItemList( props: ItemListProps ) {
 	useEffect( () => {
 		setView( currentView => ( {
 			...currentView,
+			perPage: perPage ?? currentView.perPage,
 			fields: tableFields,
 			mediaField,
 			titleField,
 		} ) );
-	}, [ [ mediaField, titleField, ...tableFields ].join( ';' ) ] );
+	}, [ [ mediaField, titleField, ...tableFields ].join( ';' ), perPage ] );
 
 	function onChangeView( newView: View ) {
 		const newSearchInput = newView.search ?? '';
@@ -149,9 +150,8 @@ export function ItemList( props: ItemListProps ) {
 
 	const chooseItemAction = {
 		id: 'choose',
-		icon: <>{ __( 'Choose' ) }</>,
 		isPrimary: true,
-		label: '',
+		label: __( 'Choose' ),
 		callback: ( items: RemoteDataApiResult[] ) => {
 			onSelect?.( items );
 		},
@@ -182,7 +182,7 @@ export function ItemList( props: ItemListProps ) {
 				} }
 				search={ supportsSearch }
 				selection={ selectionIds }
-				view={ view }
+				view={ { ...view, page } }
 			/>
 		</>
 	);

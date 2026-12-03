@@ -1,7 +1,7 @@
 import apiFetch from '@wordpress/api-fetch';
 import { select } from '@wordpress/data';
 import { store as editorStore } from '@wordpress/editor';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 
 import { REMOTE_DATA_REST_API_URL } from '@/blocks/remote-data-container/config/constants';
 import { usePaginationVariables } from '@/blocks/remote-data-container/hooks/usePaginationVariables';
@@ -93,6 +93,8 @@ export function useRemoteData( {
 	const [ data, setData ] = useState< RemoteData >();
 	const [ error, setError ] = useState< Error >();
 	const [ loading, setLoading ] = useState< boolean >( false );
+	// Only the most recent request may update state.
+	const latestRequest = useRef( 0 );
 
 	const resolvedData = externallyManagedRemoteData ?? data;
 	const resolvedUpdater = externallyManagedUpdateRemoteData ?? setData;
@@ -142,11 +144,11 @@ export function useRemoteData( {
 	//
 	// We only want to refetch if there was a previous successful fetch.
 	const shouldFetchForManagedVariables = ! error && ( hasResolvedData || hasSearchInput );
-	const shouldClearResolvedData = hasResolvedData && supportsSearch && ! hasSearchInput;
+	const shouldResetSearch = ( hasResolvedData || loading ) && supportsSearch && ! hasSearchInput;
 
 	useEffect( () => {
-		if ( shouldClearResolvedData ) {
-			resolvedUpdater( undefined );
+		if ( shouldResetSearch ) {
+			reset();
 			return;
 		}
 
@@ -155,7 +157,7 @@ export function useRemoteData( {
 		}
 
 		void fetch( resolvedData?.queryInputs ?? [ {} ] );
-	}, [ shouldClearResolvedData, shouldFetchForManagedVariables, page, perPage, searchInput ] );
+	}, [ shouldResetSearch, shouldFetchForManagedVariables, page, perPage, searchInput ] );
 
 	// Separately, some callers request an "optimistic" initial fetch. An example
 	// would be DataViewsModal, which will display an initial list of items to
@@ -180,6 +182,7 @@ export function useRemoteData( {
 	}
 
 	async function fetch( inputs: RemoteDataQueryInput[] ): Promise< void > {
+		const request = ++latestRequest.current;
 		const { getCurrentPostId } = select( editorStore );
 		const postId = getCurrentPostId();
 
@@ -213,10 +216,12 @@ export function useRemoteData( {
 		setLoading( true );
 
 		const remoteData = await fetchRemoteData( requestData ).catch( ( err: unknown ) => {
-			reset( ensureError( err ) );
+			if ( request === latestRequest.current ) {
+				reset( ensureError( err ) );
+			}
 		} );
 
-		if ( ! remoteData ) {
+		if ( ! remoteData || request !== latestRequest.current ) {
 			return;
 		}
 
@@ -226,6 +231,7 @@ export function useRemoteData( {
 	}
 
 	function reset( err?: Error ): void {
+		latestRequest.current += 1;
 		resolvedUpdater( undefined );
 		setError( err );
 		setLoading( false );
