@@ -13,37 +13,39 @@ use RemoteDataBlocks\Editor\DataBinding\InlineBindings;
  */
 class BindingOutputTest extends RDBTestCase {
 	private const MARKDOWN = '**Bold** <script>alert(1)</script> <img src=x onerror="alert(1)"> [link](javascript:alert(1))';
-	private const MARKDOWN_RENDERED = '<p><strong>Bold</strong> alert(1) <img src="x"> <a href="alert(1)">link</a></p>';
+
+	/** Markup that sanitizing must keep. */
+	private const MARKDOWN_KEPT = [ '<strong>Bold</strong>', '<img src="x">', '>link</a>' ];
 
 	private const HTML = '<em>Allowed</em> <img src="https://example.com/image.png" onerror="alert(1)"><script>alert(1)</script>';
-	private const HTML_RENDERED = '<em>Allowed</em> <img src="https://example.com/image.png">alert(1)';
+	private const HTML_KEPT = [ '<em>Allowed</em>', '<img src="https://example.com/image.png">' ];
 
 	public function testBlockBindingSanitizesMarkdownInParagraph(): void {
 		$block_name = $this->register_test_block( 'test-binding-markdown-paragraph' );
 		$result_html = $this->render_bound_block( $block_name, 'core:paragraph', 'markdown' );
 
-		$this->assertBlockInnerHtml( 'p', self::MARKDOWN_RENDERED, $result_html );
+		$this->assertBlockInnerHtml( 'p', self::MARKDOWN_KEPT, $result_html );
 	}
 
 	public function testBlockBindingSanitizesMarkdownInHeading(): void {
 		$block_name = $this->register_test_block( 'test-binding-markdown-heading' );
 		$result_html = $this->render_bound_block( $block_name, 'core:heading', 'markdown' );
 
-		$this->assertBlockInnerHtml( 'h2', self::MARKDOWN_RENDERED, $result_html );
+		$this->assertBlockInnerHtml( 'h2', self::MARKDOWN_KEPT, $result_html );
 	}
 
 	public function testBlockBindingSanitizesHtmlInParagraph(): void {
 		$block_name = $this->register_test_block( 'test-binding-html-paragraph' );
 		$result_html = $this->render_bound_block( $block_name, 'core:paragraph', 'html' );
 
-		$this->assertBlockInnerHtml( 'p', self::HTML_RENDERED, $result_html );
+		$this->assertBlockInnerHtml( 'p', self::HTML_KEPT, $result_html );
 	}
 
 	public function testInlineBindingSanitizesMarkdown(): void {
 		$block_name = $this->register_test_block( 'test-inline-binding-markdown' );
 
-		$this->assertSame(
-			'Before <span class="inline-field" data-remote-data-blocks-inline-field="query-success">' . self::MARKDOWN_RENDERED . '</span> After',
+		$this->assertInlineSanitized(
+			self::MARKDOWN_KEPT,
 			InlineBindings::render_frontend_fields( 'Before ' . $this->inline_field( $block_name, 'markdown' ) . ' After' )
 		);
 	}
@@ -51,8 +53,8 @@ class BindingOutputTest extends RDBTestCase {
 	public function testInlineBindingSanitizesHtml(): void {
 		$block_name = $this->register_test_block( 'test-inline-binding-html' );
 
-		$this->assertSame(
-			'<span class="inline-field" data-remote-data-blocks-inline-field="query-success">' . self::HTML_RENDERED . '</span>',
+		$this->assertInlineSanitized(
+			self::HTML_KEPT,
 			InlineBindings::render_frontend_fields( $this->inline_field( $block_name, 'html' ) )
 		);
 	}
@@ -71,9 +73,11 @@ class BindingOutputTest extends RDBTestCase {
 		add_filter( 'wp_kses_allowed_html', $allow_unsafe_post_html, 10, 2 );
 
 		try {
-			$this->assertSame( self::HTML, wp_kses_post( self::HTML ) );
-			$this->assertSame(
-				'<span class="inline-field" data-remote-data-blocks-inline-field="query-success">' . self::HTML_RENDERED . '</span>',
+			// The post context now allows the unsafe markup, so the plugin's own
+			// sanitizing is what removes it below.
+			$this->assertStringContainsString( 'onerror="alert(1)"', wp_kses_post( self::HTML ) );
+			$this->assertInlineSanitized(
+				self::HTML_KEPT,
 				InlineBindings::render_frontend_fields( $this->inline_field( $block_name, 'html' ) )
 			);
 		} finally {
@@ -83,15 +87,42 @@ class BindingOutputTest extends RDBTestCase {
 
 	/**
 	 * Assert that the rendered block is a single element with the given tag and
-	 * exactly the expected inner HTML. Wrapper attributes vary by WordPress
-	 * version, so they are not compared.
+	 * sanitized inner HTML. Wrapper attributes vary by WordPress version, so
+	 * they are not compared.
+	 *
+	 * @param string[] $kept_markup
 	 */
-	private function assertBlockInnerHtml( string $tag, string $expected_inner_html, string $result_html ): void {
+	private function assertBlockInnerHtml( string $tag, array $kept_markup, string $result_html ): void {
 		$pattern = sprintf( '#^<%1$s [^>]*>(.*)</%1$s>$#s', $tag );
 
 		$this->assertMatchesRegularExpression( $pattern, $result_html );
 		preg_match( $pattern, $result_html, $matches );
-		$this->assertSame( $expected_inner_html, $matches[1] );
+		$this->assertSanitized( $kept_markup, $matches[1] );
+	}
+
+	/**
+	 * @param string[] $kept_markup
+	 */
+	private function assertInlineSanitized( array $kept_markup, string $result_html ): void {
+		$this->assertStringContainsString( '<span class="inline-field" data-remote-data-blocks-inline-field="query-success">', $result_html );
+		$this->assertSanitized( $kept_markup, $result_html );
+	}
+
+	/**
+	 * WordPress versions differ in what is left behind when they strip unsafe
+	 * markup, such as the text inside a script tag or the order of attributes,
+	 * so assert that nothing unsafe remains and the safe markup was kept.
+	 *
+	 * @param string[] $kept_markup
+	 */
+	private function assertSanitized( array $kept_markup, string $html ): void {
+		foreach ( [ '<script', 'onerror', 'javascript:' ] as $unsafe ) {
+			$this->assertStringNotContainsString( $unsafe, $html );
+		}
+
+		foreach ( $kept_markup as $markup ) {
+			$this->assertStringContainsString( $markup, $html );
+		}
 	}
 
 	/**
