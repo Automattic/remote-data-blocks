@@ -151,7 +151,8 @@ remote-data-blocks-inline-field {
 		}
 	}
 
-	// Hide the DataViews bulk action buttons; the modal footer saves the full cross-page selection.
+	// Hide the DataViews bulk action buttons. The modal footer saves the full
+	// cross-page selection.
 	.dataviews-bulk-actions .dataviews-bulk-actions__actions,
 	.dataviews-bulk-actions .dataviews-bulk-actions__clear {
 		display: none;
