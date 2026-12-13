@@ -44,6 +44,10 @@ for ( const mode of [ 'page', 'offset', 'cursor' ] ) {
 		await row( /Tree 11/ )
 			.getByRole( 'checkbox' )
 			.check();
+		// The bulk bar must stay but offer no actions: its Choose would save only this page.
+		const bulkBar = modal.locator( '.dataviews-bulk-actions' );
+		await expect( bulkBar ).toHaveCount( 1 );
+		await expect( bulkBar.getByRole( 'button' ) ).toHaveCount( 0 );
 		const submit = modal.getByRole( 'button', { name: 'Select items', exact: true } );
 		await submit.press( 'Escape' );
 		await expect( modal ).toBeHidden();
