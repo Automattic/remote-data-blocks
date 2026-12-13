@@ -114,11 +114,12 @@ export function ItemList( props: ItemListProps ) {
 	useEffect( () => {
 		setView( currentView => ( {
 			...currentView,
+			perPage: perPage ?? currentView.perPage,
 			fields: tableFields,
 			mediaField,
 			titleField,
 		} ) );
-	}, [ [ mediaField, titleField, ...tableFields ].join( ';' ) ] );
+	}, [ [ mediaField, titleField, ...tableFields ].join( ';' ), perPage ] );
 
 	function onChangeView( newView: View ) {
 		const newSearchInput = newView.search ?? '';
@@ -149,6 +150,7 @@ export function ItemList( props: ItemListProps ) {
 
 	const chooseItemAction = {
 		id: 'choose',
+		// Matches v1.8.0: the label is empty and "Choose" is passed through `icon`.
 		icon: <>{ __( 'Choose' ) }</>,
 		isPrimary: true,
 		label: '',
@@ -182,7 +184,7 @@ export function ItemList( props: ItemListProps ) {
 				} }
 				search={ supportsSearch }
 				selection={ selectionIds }
-				view={ view }
+				view={ { ...view, page } }
 			/>
 		</>
 	);

@@ -285,7 +285,7 @@ describe( 'usePaginationVariables', () => {
 
 		expect( result.current.page ).toBe( 1 );
 		expect( result.current.perPage ).toBe( 15 );
-		expect( result.current.paginationQueryInput ).toBeUndefined();
+		expect( result.current.paginationQueryInput ).toEqual( {} );
 		expect( result.current.supportsPagination ).toBe( true );
 		expect( result.current.totalItems ).toBe( 105 );
 		expect( result.current.totalPages ).toBe( 7 );
@@ -355,5 +355,44 @@ describe( 'usePaginationVariables', () => {
 		expect( result.current.supportsPagination ).toBe( true );
 		expect( result.current.totalItems ).toBe( 105 );
 		expect( result.current.totalPages ).toBe( 7 );
+	} );
+
+	it( 'revisits earlier pages from history when a previous cursor is not usable', () => {
+		// Shopify returns a start cursor on every page, but its query only uses the next cursor.
+		const inputVariables = [
+			{ slug: 'cursor_next', type: 'ui:pagination_cursor_next', required: false },
+			{ slug: 'cursor_previous', type: 'ui:pagination_cursor_previous', required: false },
+		];
+		const pagesFrom = ( start: string, end: string ): RemoteDataPagination => ( {
+			input_variables: {
+				next_page: { cursor_next: end },
+				previous_page: { cursor_previous: start },
+			},
+			input_variable_targets: {},
+			type: 'CURSOR',
+		} );
+		const { result, rerender } = renderHook(
+			( { paginationData } ) => usePaginationVariables( { inputVariables, paginationData } ),
+			{ initialProps: { paginationData: pagesFrom( 's1', 'e1' ) } }
+		);
+
+		act( () => result.current.setPage( 2 ) );
+		rerender( { paginationData: pagesFrom( 's2', 'e2' ) } );
+		act( () => result.current.setPage( 3 ) );
+		rerender( { paginationData: pagesFrom( 's3', 'e3' ) } );
+
+		act( () => result.current.setPage( 2 ) );
+		expect( result.current.page ).toBe( 2 );
+		expect( result.current.paginationQueryInput ).toStrictEqual( {
+			cursor_next: 'e1',
+			cursor_previous: undefined,
+		} );
+
+		rerender( { paginationData: pagesFrom( 's2', 'e2' ) } );
+		act( () => result.current.setPage( 1 ) );
+		expect( result.current.paginationQueryInput ).toStrictEqual( {
+			cursor_next: undefined,
+			cursor_previous: 's2',
+		} );
 	} );
 } );
