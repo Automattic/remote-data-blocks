@@ -117,10 +117,7 @@ class Sanitizer implements SanitizerInterface {
 				return null;
 
 			case 'number':
-				// Non-numeric text is kept as filtered text instead of becoming 0, so
-				// values like "12%" stay as they are. Numeric values, booleans and null
-				// are cast as before.
-				return is_string( $value ) && ! is_numeric( $value ) ? sanitize_text_field( $value ) : floatval( $value );
+				return floatval( $value );
 
 			case 'id':
 				// This is core's text sanitizer minus the removal of percent-encoded
