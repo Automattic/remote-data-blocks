@@ -12,11 +12,27 @@ import {
 	TEXT_FIELD_TYPES,
 } from '@/blocks/remote-data-container/config/constants';
 import { sendTracksEvent } from '@/blocks/remote-data-container/utils/tracks';
-import { BLOCK_BINDING_SOURCE } from '@/config/constants';
+import { BLOCK_BINDING_SOURCE, PATTERN_OVERRIDES_BINDING_SOURCE } from '@/config/constants';
 import { getBindingTargetType } from '@/utils/block-binding-value';
 import { getBlockDataSourceType } from '@/utils/localized-block-data';
 
-/** Schema compatibility determines eligibility; semantic types are suggestions only. */
+/** Core's default URL targets accept only URL-typed fields; other string targets accept text too. */
+function getUrlFieldTypes( blockName: string, target: string ): string[] | undefined {
+	if ( target !== 'url' ) {
+		return undefined;
+	}
+	switch ( blockName ) {
+		case 'core/button':
+			return [ ...BUTTON_URL_FIELD_TYPES, 'url' ];
+		case 'core/image':
+			return [ ...IMAGE_URL_FIELD_TYPES, 'url' ];
+		case 'core/navigation-link':
+		case 'core/navigation-submenu':
+			return [ ...BUTTON_URL_FIELD_TYPES, ...IMAGE_URL_FIELD_TYPES, 'url' ];
+	}
+}
+
+/** Schema compatibility determines eligibility, except for core URL targets. */
 export function getBindingFieldTypes(
 	blockName: string,
 	target: string,
@@ -33,6 +49,10 @@ export function getBindingFieldTypes(
 		return [ 'boolean' ];
 	}
 	if ( targetType === 'string' || targetType === 'rich-text' ) {
+		const urlFieldTypes = getUrlFieldTypes( blockName, target );
+		if ( urlFieldTypes ) {
+			return urlFieldTypes;
+		}
 		return [
 			...TEXT_FIELD_TYPES,
 			'button_text',
@@ -95,6 +115,8 @@ interface BlockBindingFieldControlProps {
 	target: string;
 	updateFieldBinding: ( target: string, field: string ) => void;
 	value: string;
+	/** The saved field, kept listed while a different draft is selected. Defaults to `value`. */
+	currentValue?: string;
 }
 
 export function BlockBindingFieldControl( props: BlockBindingFieldControlProps ) {
@@ -107,6 +129,7 @@ export function BlockBindingFieldControl( props: BlockBindingFieldControlProps )
 		target,
 		updateFieldBinding,
 		value,
+		currentValue = value,
 	} = props;
 	const compatible = Object.entries( availableBindings ).filter( ( [ _key, mapping ] ) =>
 		fieldTypes.includes( mapping.type )
@@ -117,7 +140,7 @@ export function BlockBindingFieldControl( props: BlockBindingFieldControlProps )
 	const other = compatible.filter(
 		( [ _key, mapping ] ) => ! suggestedFieldTypes.includes( mapping.type )
 	);
-	const hasCurrentOnly = value && ! compatible.some( ( [ key ] ) => key === value );
+	const hasCurrentOnly = currentValue && ! compatible.some( ( [ key ] ) => key === currentValue );
 	const renderOptions = ( fields: typeof compatible ) =>
 		fields.map( ( [ key, mapping ] ) => (
 			<option key={ key } value={ key }>
@@ -153,9 +176,9 @@ export function BlockBindingFieldControl( props: BlockBindingFieldControlProps )
 			) }
 			{ hasCurrentOnly && (
 				<optgroup label={ __( 'Current binding', 'remote-data-blocks' ) }>
-					<option value={ value }>
-						{ availableBindings[ value ]?.name ??
-							sprintf( __( '%s (unavailable)', 'remote-data-blocks' ), value ) }
+					<option value={ currentValue }>
+						{ availableBindings[ currentValue ]?.name ??
+							sprintf( __( '%s (unavailable)', 'remote-data-blocks' ), currentValue ) }
 					</option>
 				</optgroup>
 			) }
@@ -214,6 +237,15 @@ export function BlockBindingControls( props: BlockBindingControlsProps ) {
 			),
 		] ),
 	];
+	function getBinding( target: string ) {
+		return (
+			bindings[ target ] ??
+			( bindings.__default?.source === PATTERN_OVERRIDES_BINDING_SOURCE
+				? bindings.__default
+				: undefined )
+		);
+	}
+
 	const hasLabelControl =
 		[ 'core/paragraph', 'core/heading' ].includes( blockName ) && Boolean( contentField );
 
@@ -254,7 +286,7 @@ export function BlockBindingControls( props: BlockBindingControlsProps ) {
 		<>
 			<div className="rdb-binding-rows">
 				{ targets.map( target => {
-					const binding = bindings[ target ];
+					const binding = getBinding( target );
 					const isRemoteBinding = binding?.source === BLOCK_BINDING_SOURCE;
 					const field = isRemoteBinding ? binding.args?.field ?? '' : '';
 					const label = getAttributeLabel( blockName, target );
@@ -337,7 +369,7 @@ export function BlockBindingControls( props: BlockBindingControlsProps ) {
 				isSelected &&
 				( () => {
 					const { target, field, anchor } = chooser;
-					const binding = bindings[ target ];
+					const binding = getBinding( target );
 					const currentField =
 						binding?.source === BLOCK_BINDING_SOURCE ? binding.args?.field ?? '' : '';
 					const replacesOtherSource =
@@ -361,6 +393,7 @@ export function BlockBindingControls( props: BlockBindingControlsProps ) {
 							className="rdb-binding-chooser"
 							role="dialog"
 							aria-labelledby={ `${ descriptionId }-heading` }
+							aria-describedby={ hasChoices ? undefined : `${ descriptionId }-empty` }
 						>
 							<h3 className="rdb-binding-chooser__heading" id={ `${ descriptionId }-heading` }>
 								{ sprintf(
@@ -392,6 +425,7 @@ export function BlockBindingControls( props: BlockBindingControlsProps ) {
 											: undefined
 									}
 									label={ __( 'Remote field', 'remote-data-blocks' ) }
+									currentValue={ currentField }
 									target={ target }
 									updateFieldBinding={ ( _target, nextField ) =>
 										setChooser( { ...chooser, field: nextField } )
@@ -399,11 +433,16 @@ export function BlockBindingControls( props: BlockBindingControlsProps ) {
 									value={ field }
 								/>
 							) : (
-								<p>
-									{ __(
-										'No matching fields are available for this attribute.',
-										'remote-data-blocks'
-									) }
+								<p id={ `${ descriptionId }-empty` }>
+									{ getUrlFieldTypes( blockName, target )
+										? __(
+												'No matching fields are available for this attribute. It needs a field with a URL type. Plain text fields cannot be used here.',
+												'remote-data-blocks'
+										  )
+										: __(
+												'No matching fields are available for this attribute.',
+												'remote-data-blocks'
+										  ) }
 								</p>
 							) }
 							<div className="rdb-binding-chooser__actions">

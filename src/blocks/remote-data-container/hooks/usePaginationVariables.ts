@@ -1,4 +1,4 @@
-import { useState } from '@wordpress/element';
+import { useRef, useState } from '@wordpress/element';
 
 export interface UsePaginationVariables {
 	hasNextPage?: boolean;
@@ -30,6 +30,7 @@ export function usePaginationVariables( {
 	const [ page, setPage ] = useState< number >( initialPage );
 	const [ perPage, setPerPage ] = useState< number | null >( initialPerPage ?? null );
 	const [ paginationQueryInput, setPaginationQueryInput ] = useState< RemoteDataQueryInput >();
+	const cursorPages = useRef( new Map< number, RemoteDataQueryInput >() );
 
 	const nextPageQueryInput = paginationData?.input_variables?.next_page;
 	const previousPageQueryInput = paginationData?.input_variables?.previous_page;
@@ -43,14 +44,18 @@ export function usePaginationVariables( {
 	const totalItems = paginationData?.total_items;
 	const totalPages = totalItems ? Math.ceil( totalItems / calculatedPerPage ) : undefined;
 
+	function getClearedInputs( typePrefix: string ): RemoteDataQueryInput {
+		return Object.fromEntries(
+			inputVariables
+				.filter( input => input.type.startsWith( typePrefix ) )
+				.map( input => [ input.slug, undefined ] )
+		);
+	}
+
 	function resetPage(): void {
 		setPage( 1 );
 		setPaginationQueryInput( {
-			...Object.fromEntries(
-				inputVariables
-					.filter( input => input.type.startsWith( 'ui:pagination_' ) )
-					.map( input => [ input.slug, undefined ] )
-			),
+			...getClearedInputs( 'ui:pagination_' ),
 			...( pageVariable && { [ pageVariable ]: 1 } ),
 			...( offsetVariable && { [ offsetVariable ]: 0 } ),
 			...( perPageVariable && { [ perPageVariable ]: calculatedPerPage } ),
@@ -74,17 +79,31 @@ export function usePaginationVariables( {
 
 		switch ( paginationData?.type ) {
 			case 'CURSOR':
-			case 'CURSOR_SIMPLE':
-				// With cursor pagination, we can only go one page at a time.
-				if ( wantsNextPage ) {
-					setPage( page + 1 );
-					setPaginationQueryInput( nextPageQueryInput );
+			case 'CURSOR_SIMPLE': {
+				const cursorPage = page + ( wantsNextPage ? 1 : -1 );
+				// Forward-only sources can revisit pages using a previously seen cursor. A
+				// previous cursor is only trusted for the first page: some sources
+				// (Shopify) return one that their query never uses.
+				let cursorInput = nextPageQueryInput;
+				if ( ! wantsNextPage ) {
+					cursorInput =
+						cursorPage === 1
+							? previousPageQueryInput ?? {}
+							: cursorPages.current.get( cursorPage ) ?? previousPageQueryInput;
+				}
+				if ( ! cursorInput ) {
 					break;
 				}
-
-				setPage( page - 1 );
-				setPaginationQueryInput( previousPageQueryInput );
+				if ( wantsNextPage ) {
+					cursorPages.current.set( cursorPage, cursorInput );
+				}
+				setPage( cursorPage );
+				setPaginationQueryInput( {
+					...getClearedInputs( 'ui:pagination_cursor' ),
+					...cursorInput,
+				} );
 				break;
+			}
 
 			case 'OFFSET':
 				if ( ! offsetVariable ) {

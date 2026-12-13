@@ -13,21 +13,13 @@ import {
 	formatName,
 	formatTypeSettings,
 } from '@/block-editor/format-types/inline-binding/settings';
+import {
+	parseDataQuery,
+	serializeDataQuery,
+} from '@/block-editor/format-types/inline-binding/utils/data-query';
 import { sendTracksEvent } from '@/blocks/remote-data-container/utils/tracks';
 import { getBlockDataSourceType } from '@/utils/localized-block-data';
 import '@/block-editor/format-types/inline-binding/components/InlineBinding.scss';
-
-function parseDataQuery( dataQuery?: string ): FieldSelection | null {
-	if ( ! dataQuery ) {
-		return null;
-	}
-
-	try {
-		return JSON.parse( dataQuery ) as FieldSelection;
-	} catch ( _err ) {
-		return null;
-	}
-}
 
 export function InlineBindingButton( props: WPFormatEditProps ) {
 	const { onChange, onFocus, value, isObjectActive, activeObjectAttributes, contentRef } = props;
@@ -51,7 +43,7 @@ export function InlineBindingButton( props: WPFormatEditProps ) {
 		const format = {
 			attributes: {
 				...activeObjectAttributes,
-				'data-query': data ? JSON.stringify( serializedData ) : '',
+				'data-query': data ? serializeDataQuery( serializedData ) : '',
 			},
 			innerHTML: fieldValue,
 			type: formatName,
