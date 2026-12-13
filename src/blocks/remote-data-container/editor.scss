@@ -151,7 +151,13 @@ remote-data-blocks-inline-field {
 		}
 	}
 
-	// hide bulk actions in footer
+	// Hide the DataViews bulk action buttons; the modal footer saves the full cross-page selection.
+	.dataviews-bulk-actions .dataviews-bulk-actions__actions,
+	.dataviews-bulk-actions .dataviews-bulk-actions__clear {
+		display: none;
+	}
+
+	// pin the DataViews footer above the modal's selection buttons
 	.dataviews-footer {
 		padding: 12px 32px;
 		position: fixed;
@@ -159,11 +165,6 @@ remote-data-blocks-inline-field {
 		left: 0;
 		right: 0;
 		min-height: 64px;
-
-		.dataviews-bulk-actions-footer__container  .dataviews-bulk-actions-footer__action-buttons {
-			display: none;
-		}
-
 	}
 
 }

@@ -150,8 +150,10 @@ export function ItemList( props: ItemListProps ) {
 
 	const chooseItemAction = {
 		id: 'choose',
+		// Matches v1.8.0: the label is empty and "Choose" is passed through `icon`.
+		icon: <>{ __( 'Choose' ) }</>,
 		isPrimary: true,
-		label: __( 'Choose' ),
+		label: '',
 		callback: ( items: RemoteDataApiResult[] ) => {
 			onSelect?.( items );
 		},
