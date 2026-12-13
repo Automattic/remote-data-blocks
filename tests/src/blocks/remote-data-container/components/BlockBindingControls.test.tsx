@@ -384,6 +384,15 @@ describe( 'compact binding editor', () => {
 		expect( defaults.removeBinding ).toHaveBeenCalledExactlyOnceWith( 'removedTarget' );
 		expect( defaults.updateBinding ).not.toHaveBeenCalled();
 	} );
+	it( 'opens the chooser for a remote binding that has no args', () => {
+		const attributes = {
+			metadata: { bindings: { unexpectedValue: { source: BLOCK_BINDING_SOURCE } } },
+		};
+		render( <BlockBindingControls { ...defaults } attributes={ attributes as never } /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Change Unexpected Value binding' } ) );
+		expect( screen.getByRole( 'dialog', { name: 'Bind Unexpected Value' } ) ).toBeVisible();
+		expect( screen.getByRole( 'combobox' ) ).toHaveValue( '' );
+	} );
 	it( 'only shows the existing label control for bound paragraph content', () => {
 		const { rerender } = render(
 			<BlockBindingControls

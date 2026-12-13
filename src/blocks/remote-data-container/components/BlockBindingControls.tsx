@@ -256,7 +256,7 @@ export function BlockBindingControls( props: BlockBindingControlsProps ) {
 				{ targets.map( target => {
 					const binding = bindings[ target ];
 					const isRemoteBinding = binding?.source === BLOCK_BINDING_SOURCE;
-					const field = isRemoteBinding ? binding.args.field : '';
+					const field = isRemoteBinding ? binding.args?.field ?? '' : '';
 					const label = getAttributeLabel( blockName, target );
 					const isOtherBinding = binding && ! isRemoteBinding;
 					return (
@@ -338,7 +338,8 @@ export function BlockBindingControls( props: BlockBindingControlsProps ) {
 				( () => {
 					const { target, field, anchor } = chooser;
 					const binding = bindings[ target ];
-					const currentField = binding?.source === BLOCK_BINDING_SOURCE ? binding.args.field : '';
+					const currentField =
+						binding?.source === BLOCK_BINDING_SOURCE ? binding.args?.field ?? '' : '';
 					const replacesOtherSource =
 						Boolean( binding ) && binding?.source !== BLOCK_BINDING_SOURCE;
 					const fieldTypes = supportedAttributes.includes( target )
