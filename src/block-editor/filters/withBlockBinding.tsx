@@ -44,6 +44,11 @@ function BoundBlockEdit( props: BoundBlockEditProps ) {
 		supportedAttributes,
 	} = props;
 	const existingBindings = attributes.metadata?.bindings ?? {};
+	// Pattern instances use this name to look up their saved overrides.
+	const hasPatternBinding = Object.values( existingBindings ).some(
+		binding => binding.source === PATTERN_OVERRIDES_BINDING_SOURCE
+	);
+	const existingName = attributes.metadata?.name;
 
 	function removeBinding( target: string ) {
 		const { [ target ]: _remove, ...newBindings } = existingBindings;
@@ -51,7 +56,7 @@ function BoundBlockEdit( props: BoundBlockEditProps ) {
 			metadata: {
 				...attributes.metadata,
 				bindings: newBindings,
-				name: undefined,
+				name: hasPatternBinding ? existingName : undefined,
 			},
 		} );
 	}
@@ -71,7 +76,7 @@ function BoundBlockEdit( props: BoundBlockEditProps ) {
 						},
 					},
 				},
-				name: availableBindings[ args.field ]?.name, // Changes block name in list view.
+				name: hasPatternBinding ? existingName : availableBindings[ args.field ]?.name,
 			},
 		} );
 	}
