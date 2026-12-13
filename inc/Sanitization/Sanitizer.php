@@ -121,7 +121,8 @@ class Sanitizer implements SanitizerInterface {
 
 			case 'id':
 				// This is core's text sanitizer minus the removal of percent-encoded
-				// octets and the collapsing of spaces, so IDs keep encoded characters.
+				// octets, the collapsing of spaces and the `sanitize_text_field` filter,
+				// so IDs keep encoded characters.
 				$filtered = wp_check_invalid_utf8( strval( $value ) );
 				if ( str_contains( $filtered, '<' ) ) {
 					$filtered = wp_pre_kses_less_than( $filtered );
