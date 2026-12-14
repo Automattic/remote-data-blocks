@@ -401,11 +401,12 @@ class SanitizerTest extends TestCase {
 	/**
 	 * Primitive types that intentionally pass markup through unchanged. Every
 	 * consumer of these types is responsible for escaping or sandboxing the
-	 * value (wp_kses on the front end, SandBox iframe in the editor).
+	 * value (wp_kses on the front end, SandBox iframe in the editor, or escaping
+	 * on use for `id`).
 	 *
 	 * Adding a type here is a security decision; do it deliberately.
 	 */
-	private const RAW_PRIMITIVE_TYPES = [ 'html', 'json_path', 'markdown' ];
+	private const RAW_PRIMITIVE_TYPES = [ 'html', 'id', 'json_path', 'markdown' ];
 
 	/**
 	 * Discover every sanitizable primitive type from the Types class so that a
@@ -476,7 +477,6 @@ class SanitizerTest extends TestCase {
 		return [
 			[ 'button_text' ],
 			[ 'currency_in_current_locale' ],
-			[ 'id' ],
 			[ 'image_alt' ],
 			[ 'string' ],
 			[ 'title' ],
@@ -539,6 +539,19 @@ class SanitizerTest extends TestCase {
 			[ 'html' ],
 			[ 'markdown' ],
 		];
+	}
+
+	public function test_sanitize_id_keeps_the_value_as_is(): void {
+		$this->assertSame( 'campaign%20April', Sanitizer::sanitize_primitive_type( 'id', 'campaign%20April' ) );
+		$this->assertSame( 'a  b', Sanitizer::sanitize_primitive_type( 'id', 'a  b' ) );
+		$this->assertSame( '  padded  ', Sanitizer::sanitize_primitive_type( 'id', '  padded  ' ) );
+		$this->assertSame( "a\n\tb", Sanitizer::sanitize_primitive_type( 'id', "a\n\tb" ) );
+		$this->assertSame( 'rec&amp;123', Sanitizer::sanitize_primitive_type( 'id', 'rec&amp;123' ) );
+		$this->assertSame( "a\0b", Sanitizer::sanitize_primitive_type( 'id', "a\0b" ) );
+		$this->assertSame( 'O\'Brien "x" \\ y', Sanitizer::sanitize_primitive_type( 'id', 'O\'Brien "x" \\ y' ) );
+		$this->assertSame( 'rec1', Sanitizer::sanitize_primitive_type( 'id', [ 'rec1', 'rec2' ] ) );
+		$this->assertSame( '0', Sanitizer::sanitize_primitive_type( 'id', 0 ) );
+		$this->assertSame( '', Sanitizer::sanitize_primitive_type( 'id', null ) );
 	}
 
 	/**

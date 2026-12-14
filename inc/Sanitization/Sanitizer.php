@@ -128,14 +128,16 @@ class Sanitizer implements SanitizerInterface {
 
 			case 'button_text':
 			case 'currency_in_current_locale':
-			case 'id':
 			case 'image_alt':
 			case 'string':
 			case 'title':
 			case 'uuid':
 				return sanitize_text_field( strval( $value ) );
 
+			// Foreign IDs can't be reliably sanitized, so `id` is kept as is and must
+			// be escaped where it is used.
 			case 'html':
+			case 'id':
 			case 'json_path':
 			case 'markdown':
 				return strval( $value );
