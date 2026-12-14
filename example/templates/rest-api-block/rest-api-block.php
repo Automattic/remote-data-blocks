@@ -29,7 +29,7 @@ function register_basic_rest_api_remote_data_block(): void {
 			$endpoint = $api_data_source['endpoint'];
 			$item_id = $input_variables['id'] ?? '';
 
-			return $endpoint . '/items/' . $item_id;
+			return $endpoint . '/items/' . rawurlencode( $item_id );
 		},
 		'input_schema' => [
 			'id' => [
