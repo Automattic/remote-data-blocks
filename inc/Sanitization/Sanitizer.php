@@ -117,6 +117,13 @@ class Sanitizer implements SanitizerInterface {
 				return null;
 
 			case 'number':
+				// Drop currency symbols and percent signs so "$5.0" and "12%" become
+				// numbers. Anything else is cast as PHP does, so non-numeric text becomes
+				// 0. Invalid UTF-8 makes preg_replace return null, so we cast the
+				// original value in that case.
+				if ( is_string( $value ) ) {
+					$value = preg_replace( '/[\p{Sc}%]/u', '', $value ) ?? $value;
+				}
 				return floatval( $value );
 
 			case 'button_text':

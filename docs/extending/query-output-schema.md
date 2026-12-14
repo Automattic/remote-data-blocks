@@ -35,6 +35,8 @@ Accepted primitive types are:
 
 The value returned by a `generate` or `format` callback is used as it is and is not sanitized by the field `type`. If it can contain markup from an untrusted source, sanitize it in the callback, for example with `wp_kses_post()`. Inline bindings insert field values into the editor as markup, where a script in an unsanitized value can run in the editor session.
 
+A `number` field always returns a number. Currency symbols and `%` are removed before conversion, so `$5.0` becomes `5.0` and `12%` becomes `12`. Thousands separators and other text are not interpreted (`1,234` becomes `1` and `N/A` becomes `0`). Use a `string` field to keep a value as the API sent it.
+
 ## Single entity example
 
 Using the [Zip Code block](https://github.com/Automattic/remote-data-blocks/blob/trunk/example/blocks/zip-code-block/zip-code-block.php), the JSON response returned by the API looks like this:
