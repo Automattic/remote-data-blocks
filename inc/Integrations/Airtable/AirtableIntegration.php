@@ -90,7 +90,7 @@ class AirtableIntegration {
 
 				$formula = count( $formula_parts ) === 1 ? $formula_parts[0] : 'OR(' . implode( ',', $formula_parts ) . ')';
 
-				return $data_source->get_endpoint() . '/' . $table['id'] . '?filterByFormula=' . urlencode( $formula );
+				return $data_source->get_endpoint() . '/' . rawurlencode( $table['id'] ) . '?filterByFormula=' . urlencode( $formula );
 			},
 			'input_schema' => [
 				'record_id' => [
@@ -133,7 +133,7 @@ class AirtableIntegration {
 			'display_name' => sprintf( 'List %s records', $table['name'] ),
 			'data_source' => $data_source,
 			'endpoint' => function ( array $input_variables ) use ( $data_source, $table ): string {
-				$endpoint = $data_source->get_endpoint() . '/' . $table['id'];
+				$endpoint = $data_source->get_endpoint() . '/' . rawurlencode( $table['id'] );
 
 				if ( isset( $input_variables['cursor'] ) ) {
 					// While named as "offset", this is implemented as a string cursor.

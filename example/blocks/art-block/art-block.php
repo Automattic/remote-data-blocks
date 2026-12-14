@@ -29,11 +29,8 @@ function register_art_remote_data_block(): void {
 				'fields' => 'id,title,image_id,artist_title',
 			], $aic_data_source['endpoint'] );
 
-			if ( is_array( $input_variables['id'] ) ) {
-				$ids = implode( ',', $input_variables['id'] );
-			} else {
-				$ids = $input_variables['id'];
-			}
+			// add_query_arg() does not encode values, so encode each ID here.
+			$ids = implode( ',', array_map( 'rawurlencode', (array) $input_variables['id'] ) );
 
 			if ( ! empty( $ids ) ) {
 				return add_query_arg( [ 'ids' => $ids ], $endpoint );

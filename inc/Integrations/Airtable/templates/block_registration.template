@@ -32,7 +32,7 @@ function register_airtable__{{BLOCK_REG_FN_SLUG}}__block(): void {
 	$get_query = HttpQuery::from_array( [
 		'data_source' => $data_source,
 		'endpoint' => function ( array $input_variables ) use ( $data_source ): string {
-			return $data_source->get_endpoint() . '/{{TABLE_ID}}/' . $input_variables['record_id'];
+			return sprintf( '%s/%s/%s', $data_source->get_endpoint(), rawurlencode( '{{TABLE_ID}}' ), rawurlencode( $input_variables['record_id'] ) );
 		},
 		'input_schema' => [
 			'record_id' => [
@@ -48,7 +48,7 @@ function register_airtable__{{BLOCK_REG_FN_SLUG}}__block(): void {
 
 	$list_query = HttpQuery::from_array( [
 		'data_source' => $data_source,
-		'endpoint' => $data_source->get_endpoint() . '/{{TABLE_ID}}',
+		'endpoint' => sprintf( '%s/%s', $data_source->get_endpoint(), rawurlencode( '{{TABLE_ID}}' ) ),
 		'input_schema' => [],
 		'output_schema' => [
 			'is_collection' => true,

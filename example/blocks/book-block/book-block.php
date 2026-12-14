@@ -26,7 +26,8 @@ function register_open_library_remote_data_block(): void {
 		'display_name' => 'Get book details',
 		'endpoint' => function ( array $input_variables ) use ( $open_library_data_source ): string {
 			$work_key = $input_variables['work_key'] ?? '';
-			return add_query_arg( [ 'q' => $work_key ], $open_library_data_source['endpoint'] );
+			// add_query_arg() does not encode values, so encode the ID here.
+			return add_query_arg( [ 'q' => rawurlencode( $work_key ) ], $open_library_data_source['endpoint'] );
 		},
 		'input_schema' => [
 			'work_key' => [
