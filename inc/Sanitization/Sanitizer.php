@@ -119,18 +119,6 @@ class Sanitizer implements SanitizerInterface {
 			case 'number':
 				return floatval( $value );
 
-			case 'id':
-				// This is core's text sanitizer minus the removal of percent-encoded
-				// octets, the collapsing of spaces and the `sanitize_text_field` filter,
-				// so IDs keep encoded characters.
-				$filtered = wp_check_invalid_utf8( strval( $value ) );
-				if ( str_contains( $filtered, '<' ) ) {
-					$filtered = wp_pre_kses_less_than( $filtered );
-					$filtered = wp_strip_all_tags( $filtered, false );
-					$filtered = str_replace( "<\n", "&lt;\n", $filtered );
-				}
-				return trim( preg_replace( '/[\r\n\t]+/', ' ', $filtered ) );
-
 			case 'button_text':
 			case 'currency_in_current_locale':
 			case 'image_alt':
@@ -139,7 +127,10 @@ class Sanitizer implements SanitizerInterface {
 			case 'uuid':
 				return sanitize_text_field( strval( $value ) );
 
+			// Foreign IDs can't be reliably sanitized, so `id` is kept as is and must
+			// be escaped where it is used.
 			case 'html':
+			case 'id':
 			case 'json_path':
 			case 'markdown':
 				return strval( $value );
