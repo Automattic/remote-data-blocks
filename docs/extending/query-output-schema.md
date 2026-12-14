@@ -33,6 +33,8 @@ Accepted primitive types are:
 - `url`
 - `uuid`
 
+A `number` field always returns a number. Currency symbols and `%` are removed before conversion, so `$5.0` becomes `5.0` and `12%` becomes `12`. Thousands separators and other text are not interpreted (`1,234` becomes `1` and `N/A` becomes `0`). Use a `string` field to keep a value as the API sent it.
+
 ## Single entity example
 
 Using the [Zip Code block](https://github.com/Automattic/remote-data-blocks/blob/trunk/example/blocks/zip-code-block/zip-code-block.php), the JSON response returned by the API looks like this:
