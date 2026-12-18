@@ -120,7 +120,6 @@ add_action( 'init', static function (): void {
 
 	wp_add_inline_script( 'rdb-bindings-demo-editor', 'window.RDB_BINDINGS_DEMO = ' . wp_json_encode( [ 'wordpressVersion' => get_bloginfo( 'version' ) ] ) . ';', 'before' );
 
-	/** @psalm-suppress InvalidArgument WordPress api_version is an integer; the register_block_type stub incorrectly declares string. */
 	register_block_type( 'rdb-bindings-demo/static-card', [
 		'api_version' => 3,
 		'editor_script_handles' => [ 'rdb-bindings-demo-editor' ],
@@ -134,7 +133,6 @@ add_action( 'init', static function (): void {
 		],
 	] );
 
-	/** @psalm-suppress InvalidArgument WordPress api_version is an integer; the register_block_type stub incorrectly declares string. */
 	register_block_type( 'rdb-bindings-demo/stock-card', [
 		'api_version' => 3,
 		'editor_script_handles' => [ 'rdb-bindings-demo-editor' ],
