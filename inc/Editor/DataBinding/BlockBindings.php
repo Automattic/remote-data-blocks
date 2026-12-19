@@ -321,6 +321,13 @@ class BlockBindings {
 		$field_type = $source_args['type'] ?? 'field';
 		$result_index = $source_args['index'] ?? 0;
 
+		// Saved markup can hold a field or index of the wrong type. Reset both, which
+		// is a missing field mapping, so the saved content shows instead of a TypeError.
+		if ( ! is_string( $field_name ) || ! is_int( $result_index ) ) {
+			$field_name = '';
+			$result_index = 0;
+		}
+
 		// Query results are serialized and stored in the block context when the
 		// block is created in the block editor.
 		$serialized_results = $block_context['results'] ?? [];
