@@ -262,4 +262,77 @@ class PaginationTest extends TestCase {
 
 		$this->assertEquals( [ 'per_page' => 10 ], $result );
 	}
+
+	/**
+	 * @dataProvider provide_untrusted_integer_values
+	 */
+	public function test_get_pagination_input_variables_for_current_request_requires_integers( string $type, mixed $value, ?int $expected ): void {
+		$mock_query = MockQuery::create( [
+			'input_schema' => [
+				'variable' => [ 'type' => $type ],
+			],
+		] );
+
+		$config_id = 'abc123';
+
+		MockWordPressFunctions::inject_mock_query_var(
+			'rdb-pagination',
+			base64_encode( wp_json_encode( [ $config_id => [ 'variable' => $value ] ] ) )
+		);
+
+		$result = Pagination::get_pagination_input_variables_for_current_request( $mock_query, $config_id );
+
+		$this->assertSame( null === $expected ? [] : [ 'variable' => $expected ], $result );
+	}
+
+	public static function provide_untrusted_integer_values(): array {
+		$cases = [];
+
+		foreach ( [ 'ui:pagination_offset', 'ui:pagination_page', 'ui:pagination_per_page' ] as $type ) {
+			$cases[ $type . ': integer' ] = [ $type, 20, 20 ];
+			$cases[ $type . ': integer string' ] = [ $type, '20', 20 ];
+			$cases[ $type . ': zero' ] = [ $type, 0, 0 ];
+			$cases[ $type . ': injected parameter' ] = [ $type, '100&filterByFormula=FIND("9",{Salary})', null ];
+			$cases[ $type . ': encoded separator' ] = [ $type, '100%26a=b', null ];
+			$cases[ $type . ': negative' ] = [ $type, -1, null ];
+			$cases[ $type . ': negative string' ] = [ $type, '-1', null ];
+			$cases[ $type . ': float' ] = [ $type, 1.5, null ];
+			$cases[ $type . ': overflow' ] = [ $type, '99999999999999999999999', null ];
+			$cases[ $type . ': empty string' ] = [ $type, '', null ];
+		}
+
+		return $cases;
+	}
+
+	public function test_get_pagination_input_variables_for_current_request_returns_cursors_as_provided(): void {
+		$mock_query = MockQuery::create( [
+			'input_schema' => [
+				'cursor' => [ 'type' => 'ui:pagination_cursor' ],
+				'cursor_next' => [ 'type' => 'ui:pagination_cursor_next' ],
+				'cursor_previous' => [ 'type' => 'ui:pagination_cursor_previous' ],
+			],
+		] );
+
+		$config_id = 'abc123';
+		$query_var_value = [
+			'cursor' => 'itrABC/recXYZ',
+			'cursor_next' => 'eyJsYXN0X2lkIjo0fQ==',
+			'cursor_previous' => [ 'not a cursor' ],
+		];
+
+		MockWordPressFunctions::inject_mock_query_var(
+			'rdb-pagination',
+			base64_encode( wp_json_encode( [ $config_id => $query_var_value ] ) )
+		);
+
+		$result = Pagination::get_pagination_input_variables_for_current_request( $mock_query, $config_id );
+
+		$this->assertSame(
+			[
+				'cursor' => 'itrABC/recXYZ',
+				'cursor_next' => 'eyJsYXN0X2lkIjo0fQ==',
+			],
+			$result
+		);
+	}
 }
