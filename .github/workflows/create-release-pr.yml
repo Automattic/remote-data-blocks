@@ -65,10 +65,56 @@ jobs:
           echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Push release branch
-        run: >
-          git push --set-upstream origin
-          "${{ steps.release.outputs.branch }}"
+      # Trunk requires signed commits. A commit pushed with git from this job is
+      # unsigned, so recreate the release commit through the GraphQL API
+      # instead: GitHub signs commits that github-actions[bot] creates there.
+      - name: Push signed release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.release.outputs.branch }}
+        run: |
+          BASE_SHA=$(git rev-parse HEAD^)
+          MESSAGE=$(git log -1 --format=%s HEAD)
+
+          FILE_CHANGES=$(
+            git diff --name-status --no-renames HEAD^ HEAD |
+              while IFS="$(printf '\t')" read -r STATUS FILE; do
+                if [ "$STATUS" = D ]; then
+                  jq -n --arg path "$FILE" '{deletions: [{path: $path}]}'
+                else
+                  jq -n --arg path "$FILE" \
+                    --arg contents "$(git show "HEAD:$FILE" | base64 -w 0)" \
+                    '{additions: [{path: $path, contents: $contents}]}'
+                fi
+              done |
+              jq -s '{
+                additions: (map(.additions // []) | add // []),
+                deletions: (map(.deletions // []) | add // [])
+              }'
+          )
+
+          gh api "repos/${GITHUB_REPOSITORY}/git/refs" \
+            -f ref="refs/heads/${BRANCH}" \
+            -f sha="$BASE_SHA" > /dev/null
+
+          jq -n \
+            --arg repo "$GITHUB_REPOSITORY" \
+            --arg branch "$BRANCH" \
+            --arg base "$BASE_SHA" \
+            --arg message "$MESSAGE" \
+            --argjson changes "$FILE_CHANGES" \
+            '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+              variables: {
+                input: {
+                  branch: {repositoryNameWithOwner: $repo, branchName: $branch},
+                  expectedHeadOid: $base,
+                  message: {headline: $message},
+                  fileChanges: $changes
+                }
+              }
+            }' |
+            gh api graphql --input - --jq '.data.createCommitOnBranch.commit.oid'
 
       - name: Create pull request
         env:
