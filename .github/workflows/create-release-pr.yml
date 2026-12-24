@@ -93,9 +93,15 @@ jobs:
               }'
           )
 
-          gh api "repos/${GITHUB_REPOSITORY}/git/refs" \
+          if ! gh api "repos/${GITHUB_REPOSITORY}/git/refs" \
             -f ref="refs/heads/${BRANCH}" \
-            -f sha="$BASE_SHA" > /dev/null
+            -f sha="$BASE_SHA" > /dev/null; then
+            REMOTE_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${BRANCH}" --jq '.object.sha')
+            if [ "$REMOTE_SHA" != "$BASE_SHA" ]; then
+              echo "Cannot reuse ${BRANCH}. Expected ${BASE_SHA}, found ${REMOTE_SHA}." >&2
+              exit 1
+            fi
+          fi
 
           jq -n \
             --arg repo "$GITHUB_REPOSITORY" \
