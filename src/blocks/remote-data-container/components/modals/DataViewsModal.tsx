@@ -3,11 +3,15 @@ import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 import { ItemList } from '@/blocks/remote-data-container/components/item-list/ItemList';
+import { DISPLAY_QUERY_KEY } from '@/blocks/remote-data-container/config/constants';
 import { useModalState } from '@/blocks/remote-data-container/hooks/useModalState';
 import { useRemoteData } from '@/blocks/remote-data-container/hooks/useRemoteData';
 import { sendTracksEvent } from '@/blocks/remote-data-container/utils/tracks';
 import { getBlockConfig, getBlockDataSourceType } from '@/utils/localized-block-data';
-import { createQueryInputsFromRemoteDataResults } from '@/utils/remote-data';
+import {
+	createQueryInputsFromRemoteDataResults,
+	getRemoteDataResultKey,
+} from '@/utils/remote-data';
 
 interface DataViewsModalProps {
 	className?: string;
@@ -46,29 +50,35 @@ export const DataViewsModal: React.FC< DataViewsModalProps > = props => {
 		totalPages,
 	} = useRemoteData( { blockName, fetchOnMount: true, queryKey } );
 
-	// For selection, DataViews transacts only in IDs, so we provide the UUID from
-	// the API response as a synthetic ID and map them to the full result.
+	// For selection, DataViews transacts only in IDs, so we derive a synthetic ID
+	// from the values the display query takes as inputs and map it to the full result.
 	// DataViews is only "aware" of the data it is rendering, so we keep track of
 	// selections from previous result pages in the selection state.
-	const selectionIds = selection.map( item => item.uuid );
-	const allIdsFromCurrentPage = data?.results?.map( result => result.uuid ) ?? [];
+	const keyFields =
+		blockConfig?.selectors
+			?.find( selector => selector.query_key === DISPLAY_QUERY_KEY )
+			?.inputs.map( input => input.slug ) ?? [];
+	const getResultId = ( result: RemoteDataApiResult ): string =>
+		getRemoteDataResultKey( result, keyFields );
+	const selectionIds = selection.map( getResultId );
+	const allIdsFromCurrentPage = data?.results?.map( getResultId ) ?? [];
 
 	// This value indicates whether the modal is being used to select an entire
 	// item / result or just a specific field from the result.
 	const supportsItemSelection = Boolean( onSelect );
 
-	function setSelectionIds( uuids: string[] ): void {
+	function setSelectionIds( ids: string[] ): void {
 		const selectionIdsFromOtherPages = selectionIds.filter(
-			uuid => ! allIdsFromCurrentPage.includes( uuid )
+			id => ! allIdsFromCurrentPage.includes( id )
 		);
 		const newSelectionIds = Array.from(
-			new Set< string >( [ ...selectionIdsFromOtherPages, ...uuids ] )
+			new Set< string >( [ ...selectionIdsFromOtherPages, ...ids ] )
 		);
 		const newSelection = newSelectionIds
 			.map(
-				uuid =>
-					data?.results?.find( result => uuid === result.uuid ) ??
-					selection.find( result => uuid === result.uuid ) ??
+				id =>
+					data?.results?.find( result => id === getResultId( result ) ) ??
+					selection.find( result => id === getResultId( result ) ) ??
 					null
 			)
 			.filter( ( result ): result is RemoteDataApiResult => result !== null );
@@ -117,6 +127,7 @@ export const DataViewsModal: React.FC< DataViewsModalProps > = props => {
 				>
 					<ItemList
 						blockName={ blockName }
+						getItemId={ getResultId }
 						hasNextPage={ hasNextPage ?? false }
 						loading={ loading }
 						onSelect={ supportsItemSelection ? save : undefined }

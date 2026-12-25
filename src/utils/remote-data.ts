@@ -49,6 +49,22 @@ export function createQueryInputsFromRemoteDataResults(
 }
 
 /**
+ * Get an id for a result that stays the same when it is fetched again.
+ * Uses the given fields present in the result, or every field when none are.
+ */
+export function getRemoteDataResultKey(
+	result: RemoteDataApiResult,
+	fields: string[] = []
+): string {
+	const present = fields.filter( field =>
+		Object.prototype.hasOwnProperty.call( result.result, field )
+	);
+	const keys = present.length ? present : Object.keys( result.result ).sort();
+	// eslint-disable-next-line security/detect-object-injection
+	return JSON.stringify( keys.map( key => [ key, result.result[ key ]?.value ?? null ] ) );
+}
+
+/**
  * Get a remote data result string value by its field name.
  */
 export function getRemoteDataResultValue(

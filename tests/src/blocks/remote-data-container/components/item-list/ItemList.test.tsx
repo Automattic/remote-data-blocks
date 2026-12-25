@@ -41,6 +41,7 @@ const defaultProps = {
 		},
 	},
 	blockName: mockRemoteData.blockName,
+	getItemId: ( item: RemoteDataApiResult ) => item.uuid,
 	hasNextPage: false,
 	idField: 'id',
 	loading: false,

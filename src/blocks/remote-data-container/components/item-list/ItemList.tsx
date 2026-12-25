@@ -12,6 +12,7 @@ import type { Action, View } from '@wordpress/dataviews/wp';
 
 export interface ItemListProps {
 	blockName: string;
+	getItemId: ( item: RemoteDataApiResult ) => string;
 	hasNextPage: boolean;
 	loading: boolean;
 	onSelect?: ( results: RemoteDataApiResult[] ) => void;
@@ -35,6 +36,7 @@ export interface ItemListProps {
 export function ItemList( props: ItemListProps ) {
 	const {
 		blockName,
+		getItemId,
 		hasNextPage,
 		loading,
 		onSelect,
@@ -173,7 +175,7 @@ export function ItemList( props: ItemListProps ) {
 				data={ sortedResults }
 				defaultLayouts={ defaultLayouts }
 				fields={ fields }
-				getItemId={ ( item: RemoteDataApiResult ) => item.uuid }
+				getItemId={ getItemId }
 				isLoading={ loading || ! results }
 				isItemClickable={ () => true }
 				onChangeSelection={ setSelectionIds }
