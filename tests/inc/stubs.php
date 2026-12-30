@@ -14,7 +14,8 @@ function apply_filters( string $filter, mixed $thing, mixed ...$args ): mixed {
 }
 
 function esc_html( string $text ): string {
-	return $text;
+	// Mimic WordPress esc_html(), including not double-encoding entities.
+	return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8', false );
 }
 
 function esc_html__( string $text ): string {
@@ -75,7 +76,8 @@ function sanitize_url( string $url ): string {
 }
 
 function __( string $text ): string {
-	return $text;
+	// Mimic WordPress esc_html(), including not double-encoding entities.
+	return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8', false );
 }
 
 function wp_strip_all_tags( string $string ): string {
