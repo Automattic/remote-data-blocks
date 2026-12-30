@@ -388,6 +388,45 @@ class BlockBindingsTest extends TestCase {
 		$this->assertSame( $remote_value, 'Fallback Content' );
 	}
 
+	/**
+	 * @dataProvider malformed_field_and_index_provider
+	 */
+	public function test_get_value_falls_back_to_saved_content_for_malformed_field_or_index( array $source_args ): void {
+		$block = [
+			'attributes' => [
+				'content' => 'Fallback Content',
+			],
+			'context' => [
+				BlockBindings::$context_name => [
+					'results' => [
+						[ 'result' => [ self::MOCK_OUTPUT_FIELD_NAME => [ 'value' => 'Serialized Content' ] ] ],
+					],
+				],
+			],
+		];
+
+		$this->assertSame( 'Fallback Content', BlockBindings::get_value( $source_args, $block, 'content' ) );
+	}
+
+	public static function malformed_field_and_index_provider(): array {
+		return [
+			'array field' => [ [ 'field' => [] ] ],
+			'integer field' => [ [ 'field' => 1 ] ],
+			'array index' => [
+				[
+					'field' => self::MOCK_OUTPUT_FIELD_NAME,
+					'index' => [],
+				],
+			],
+			'string index' => [
+				[
+					'field' => self::MOCK_OUTPUT_FIELD_NAME,
+					'index' => '1',
+				],
+			],
+		];
+	}
+
 	public function test_get_value_with_non_string_fallback_content_attribute(): void {
 		$block = [
 			'attributes' => [
