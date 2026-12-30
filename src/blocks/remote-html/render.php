@@ -10,7 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$source_args = $block->attributes['metadata']['bindings']['content']['args'] ?? [];
+$binding_args = $block->attributes['metadata']['bindings']['content']['args'] ?? null;
+$source_args = is_array( $binding_args ) ? $binding_args : [];
 
 ?>
 
