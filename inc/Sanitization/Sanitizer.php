@@ -134,10 +134,17 @@ class Sanitizer implements SanitizerInterface {
 			case 'uuid':
 				return sanitize_text_field( strval( $value ) );
 
-			// Foreign IDs can't be reliably sanitized, so `id` is kept as is and must
-			// be escaped where it is used.
+			// Markup types are kept as is and must be sanitized where they are used.
+			
 			case 'html':
+				return strval( $value );
+
 			case 'id':
+				// IDs are opaque values, but they can be bound to rich-text
+				// fields in the editor, so markup in an ID must not be
+				// interpreted as HTML. Escape it while keeping the visible
+				// characters (including spaces and percent-encoding) intact.
+				return esc_html( (string) $value );
 			case 'json_path':
 			case 'markdown':
 				return strval( $value );
