@@ -50,6 +50,15 @@ class BlockBindingsTest extends TestCase {
 		Mockery::close();
 	}
 
+	public function test_add_source_args_to_inner_blocks_discards_non_array_args(): void {
+		$method = \RemoteDataBlocks\Tests\get_private_method( BlockBindings::class, 'add_source_args_to_inner_blocks' );
+		$inner_blocks = [ [ 'blockName' => 'core/paragraph', 'attrs' => [ 'metadata' => [ 'bindings' => [ 'content' => [ 'source' => BlockBindings::$binding_source, 'args' => 'not-an-array' ], 'url' => 'not-an-array' ] ] ], 'innerBlocks' => [] ] ];
+		$source_args = [ 'block' => self::MOCK_BLOCK_NAME, 'index' => 0 ];
+		$result = $method->invoke( null, $inner_blocks, $source_args );
+		$this->assertSame( $source_args, $result[0]['attrs']['metadata']['bindings']['content']['args'] );
+		$this->assertSame( 'not-an-array', $result[0]['attrs']['metadata']['bindings']['url'] );
+	}
+
 	/**
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled

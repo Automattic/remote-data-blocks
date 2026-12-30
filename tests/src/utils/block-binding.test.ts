@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { BLOCK_BINDING_SOURCE } from '@/config/constants';
-import { getBoundAttributeEntries } from '@/utils/block-binding';
+import { getBoundAttributeEntries, getBoundBlockClassName } from '@/utils/block-binding';
 
 describe( 'block-binding utils', () => {
 	describe( 'getBoundAttributeEntries', () => {
@@ -24,6 +24,12 @@ describe( 'block-binding utils', () => {
 				[ 'content', { source: BLOCK_BINDING_SOURCE, args: { block, field: 'title' } } ],
 				[ 'url', { source: BLOCK_BINDING_SOURCE, args: { block, field: 'link' } } ],
 			] );
+		} );
+
+		it( 'should ignore malformed bindings', () => {
+			const attributes = { metadata: { bindings: { content: { source: BLOCK_BINDING_SOURCE, args: 'not-an-object' }, url: null, text: { source: BLOCK_BINDING_SOURCE, args: { block: 'test/block' } } } } } as unknown as RemoteDataInnerBlockAttributes;
+			expect( getBoundAttributeEntries( attributes, 'test/block' ) ).toEqual( [ [ 'text', { source: BLOCK_BINDING_SOURCE, args: { block: 'test/block' } } ] ] );
+			expect( getBoundBlockClassName( attributes, 'test/block' ) ).toBe( '' );
 		} );
 
 		it( 'should return an empty array when no bindings are present', () => {

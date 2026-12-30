@@ -584,7 +584,7 @@ class BlockBindings {
 		foreach ( $inner_blocks as &$inner_block ) {
 			// Update bindings with the result index.
 			foreach ( $inner_block['attrs']['metadata']['bindings'] ?? [] as $target => $binding ) {
-				if ( ! isset( $binding['source'] ) || $binding['source'] !== self::$binding_source ) {
+				if ( ! is_array( $binding ) || ! isset( $binding['source'] ) || $binding['source'] !== self::$binding_source ) {
 					continue; // Not our binding.
 				}
 
@@ -592,7 +592,7 @@ class BlockBindings {
 				// get_value() when rendered. Access the &$inner_block reference so that
 				// the mutation is preserved.
 				$inner_block['attrs']['metadata']['bindings'][ $target ]['args'] = array_merge(
-					$binding['args'] ?? [],
+					is_array( $binding['args'] ?? null ) ? $binding['args'] : [],
 					$source_args
 				);
 			}

@@ -134,7 +134,7 @@ export function getBoundAttributeEntries(
 ): [ string, RemoteDataBlockBinding ][] {
 	return Object.entries( attributes.metadata?.bindings ?? {} ).filter(
 		( [ _target, binding ] ) =>
-			binding.source === BLOCK_BINDING_SOURCE && binding.args?.block === remoteDataBlockName
+			typeof binding === 'object' && binding !== null && binding.source === BLOCK_BINDING_SOURCE && binding.args?.block === remoteDataBlockName
 	);
 }
 
@@ -148,7 +148,7 @@ export function getBoundBlockClassName(
 	const classNames = new Set< string | undefined >( [
 		...existingClassNames,
 		...getBoundAttributeEntries( attributes, remoteDataBlockName ).map( ( [ _target, binding ] ) =>
-			getClassName( `block-data-${ binding.args.field }` )
+			typeof binding.args.field === 'string' && binding.args.field ? getClassName( `block-data-${ binding.args.field }` ) : undefined
 		),
 	] );
 
