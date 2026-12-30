@@ -76,8 +76,7 @@ function sanitize_url( string $url ): string {
 }
 
 function __( string $text ): string {
-
-	return $text ;
+	return $text;
 }
 
 function wp_strip_all_tags( string $string ): string {
