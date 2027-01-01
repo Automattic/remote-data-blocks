@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	createRemoteDataResults,
 	createQueryInputsFromRemoteDataResults,
+	getRemoteDataResultKey,
 	getRemoteDataResultValue,
 	getFirstRemoteDataResultValueByType,
 	migrateRemoteData,
@@ -52,6 +53,47 @@ describe( 'remote-data utils', () => {
 			const queryInputs = createQueryInputsFromRemoteDataResults( results );
 
 			expect( queryInputs ).toEqual( [ { title: 'Title 1' }, { title: 'Title 2' } ] );
+		} );
+	} );
+
+	describe( 'getRemoteDataResultKey', () => {
+		const row = ( id: string, price: string, uuid: string ): RemoteDataApiResult => ( {
+			result: {
+				price: { name: 'Price', type: 'price', value: price },
+				id: { name: 'ID', type: 'id', value: id },
+			},
+			uuid,
+		} );
+
+		it( 'ignores the uuid and fields outside the given ones', () => {
+			expect( getRemoteDataResultKey( row( '1', '$5', 'a' ), [ 'id' ] ) ).toBe(
+				getRemoteDataResultKey( row( '1', '$6', 'b' ), [ 'id' ] )
+			);
+			expect( getRemoteDataResultKey( row( '1', '$5', 'a' ), [ 'id' ] ) ).not.toBe(
+				getRemoteDataResultKey( row( '2', '$5', 'a' ), [ 'id' ] )
+			);
+		} );
+
+		it( 'uses every field when none of the given ones are present', () => {
+			expect( getRemoteDataResultKey( row( '1', '$5', 'a' ), [ 'page' ] ) ).toBe(
+				getRemoteDataResultKey( row( '1', '$5', 'b' ) )
+			);
+			expect( getRemoteDataResultKey( row( '1', '$5', 'a' ), [ 'page' ] ) ).not.toBe(
+				getRemoteDataResultKey( row( '1', '$6', 'a' ), [ 'page' ] )
+			);
+		} );
+
+		it( 'does not depend on field order', () => {
+			const reordered: RemoteDataApiResult = {
+				result: {
+					id: { name: 'ID', type: 'id', value: '1' },
+					price: { name: 'Price', type: 'price', value: '$5' },
+				},
+				uuid: 'c',
+			};
+			expect( getRemoteDataResultKey( reordered ) ).toBe(
+				getRemoteDataResultKey( row( '1', '$5', 'a' ) )
+			);
 		} );
 	} );
 

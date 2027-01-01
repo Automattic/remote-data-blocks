@@ -19,6 +19,7 @@ vi.mock( '@/utils/localized-block-data', () => ( {
 	getBlockDataSourceType: () => 'test',
 	getBlockConfig: ( blockName: string ) => ( {
 		selectors: [
+			{ query_key: 'display', inputs: [ { slug: 'title', type: 'string', required: true } ] },
 			{
 				query_key: 'list',
 				inputs: [
@@ -74,7 +75,8 @@ async function openModal( required: boolean, mode = 'page' ) {
 function rowResponse(
 	request: RemoteDataApiRequest,
 	title: string,
-	pagination: RemoteDataPagination
+	pagination: RemoteDataPagination,
+	uuid = title
 ) {
 	return {
 		status: 200,
@@ -82,29 +84,33 @@ function rowResponse(
 			block_name: request.block_name,
 			query_key: request.query_key,
 			query_inputs: request.query_inputs,
-			results: [
-				{ uuid: title, result: { title: { name: 'Title', type: 'title', value: title } } },
-			],
+			results: [ { uuid, result: { title: { name: 'Title', type: 'title', value: title } } } ],
 			pagination,
 		},
 	};
 }
 
-function respondWithRows() {
+function respondWithRows( newIdPerResponse = false ) {
+	let response = 0;
 	fetchMock.mockImplementation( options => {
 		const request = options?.data as RemoteDataApiRequest;
 		const { page = 1, search } = request.query_inputs[ 0 ] ?? {};
 		const title =
 			typeof search === 'string' && search ? `${ search } result` : `Row ${ Number( page ) }`;
 		return Promise.resolve(
-			rowResponse( request, title, {
-				type: 'PAGE',
-				per_page: 1,
-				total_items: 2,
-				input_variable_targets: { page: 'page' },
-				input_variables:
-					Number( page ) === 1 ? { next_page: { page: 2 } } : { previous_page: { page: 1 } },
-			} )
+			rowResponse(
+				request,
+				title,
+				{
+					type: 'PAGE',
+					per_page: 1,
+					total_items: 2,
+					input_variable_targets: { page: 'page' },
+					input_variables:
+						Number( page ) === 1 ? { next_page: { page: 2 } } : { previous_page: { page: 1 } },
+				},
+				newIdPerResponse ? `${ title }-${ response++ }` : title
+			)
 		);
 	} );
 }
@@ -187,6 +193,22 @@ describe( 'DataViewsModal', () => {
 		await modal.findByRole( 'row', { name: /Row 2/ } );
 		await user.click( modal.getByRole( 'button', { name: 'Previous page' } ) );
 		await modal.findByRole( 'row', { name: /Row 1/ } );
+	} );
+
+	it( 'keeps a row selected when it is fetched again with a new uuid', async () => {
+		respondWithRows( true );
+		const { user, modal, onSelect } = await openModal( false );
+		const checkbox = async ( name: string ) =>
+			within( await modal.findByRole( 'row', { name: new RegExp( name ) } ) ).getByRole(
+				'checkbox'
+			);
+		await user.click( await checkbox( 'Row 1' ) );
+		await user.click( modal.getByRole( 'button', { name: 'Next page' } ) );
+		await checkbox( 'Row 2' );
+		await user.click( modal.getByRole( 'button', { name: 'Previous page' } ) );
+		expect( await checkbox( 'Row 1' ) ).toBeChecked();
+		await user.click( modal.getByRole( 'button', { name: 'Select items' } ) );
+		expect( onSelect ).toHaveBeenCalledWith( [ { title: 'Row 1' } ] );
 	} );
 
 	it( 'clears selections from every page via the footer', async () => {
